@@ -1,0 +1,6 @@
+[colors.tab_bar]
+active = "#88b9d1"
+background = "#28333b"
+[colors.border]
+focused = "#88b9d188"
+unfocused = "#abb4bf45"

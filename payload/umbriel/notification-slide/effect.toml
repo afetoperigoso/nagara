@@ -1,0 +1,3 @@
+[effects.preset.nagara_layer_slide]
+kind = "animation"
+shader = "slide.glsl"

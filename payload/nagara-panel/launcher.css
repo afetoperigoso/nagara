@@ -1,0 +1,67 @@
+#nagara-launcher,
+#nagara-launcher-dismiss,
+#nagara-launcher scrolledwindow,
+#nagara-launcher viewport,
+#nagara-launcher searchbar,
+#nagara-launcher searchbar > revealer > box {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#nagara-launcher {
+  color: @panel_fg;
+  font: 15px "OpenMono", monospace;
+}
+
+#nagara-launcher .launcher-dock,
+#nagara-launcher entry {
+  background: @panel_glass;
+  color: @panel_fg;
+  border: 1px solid @panel_window_border;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+#nagara-launcher .launcher-dock {
+  padding: 8px;
+}
+
+#nagara-launcher entry {
+  min-height: 36px;
+  padding: 0 9px;
+  margin: 0 9px;
+}
+
+#nagara-launcher entry selection {
+  background-color: @panel_selection;
+  color: @panel_fg;
+}
+
+#nagara-launcher .launcher-app {
+  padding: 0;
+  background: @panel_surface;
+  border: 1px solid @panel_divider;
+  border-radius: 8px;
+  box-shadow: none;
+  transition: background-color 130ms ease-out, border-color 130ms ease-out;
+}
+
+#nagara-launcher .launcher-app:hover,
+#nagara-launcher .launcher-app:focus {
+  background: @panel_hover;
+  border-color: @panel_window_border;
+}
+
+#nagara-launcher .launcher-app.launcher-selected {
+  background: @panel_selection;
+  border-color: @panel_accent;
+}
+
+#nagara-launcher .launcher-app:active {
+  background: @panel_selection;
+}
+
+#nagara-launcher .launcher-empty {
+  color: alpha(@panel_fg, 0.74);
+}

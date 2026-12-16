@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Nagara
+Comment=Sessão Wayland do Nagara
+Exec=/usr/bin/nagara start
+TryExec=/usr/bin/nagara
+Type=Application
+DesktopNames=Nagara;Umbriel;

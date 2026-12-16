@@ -1,0 +1,436 @@
+#nagara-settings,
+#nagara-settings scrolledwindow,
+#nagara-settings viewport {
+  background: transparent;
+  box-shadow: none;
+}
+
+#nagara-settings {
+  color: @panel_fg;
+  font-family: "Adwaita Sans", sans-serif;
+  font-size: 14px;
+}
+
+#nagara-settings .settings-frame {
+  background-color: @panel_glass;
+}
+
+#nagara-settings .settings-sidebar {
+  padding: 18px 12px 15px 12px;
+  border-right: 1px solid alpha(@panel_fg, 0.10);
+  background-color: alpha(@panel_fg, 0.027);
+}
+
+#nagara-settings .settings-brand { padding: 1px 6px 12px 4px; }
+#nagara-settings .brand-icon {
+  padding: 8px;
+  border-radius: 8px;
+  background-color: alpha(@panel_accent, 0.15);
+  color: @panel_accent;
+}
+#nagara-settings .brand-name { font-weight: 700; font-size: 16px; }
+
+#nagara-settings .settings-header {
+  padding: 19px 23px 16px 23px;
+  border-bottom: 1px solid alpha(@panel_fg, 0.085);
+}
+#nagara-settings .headline { font-size: 25px; font-weight: 700; }
+#nagara-settings .settings-page { padding: 18px 23px 23px; }
+#nagara-settings .settings-search {
+  min-height: 30px;
+  padding: 0 10px;
+  background: @panel_surface;
+  border: 1px solid @panel_divider;
+  border-radius: 8px;
+  color: @panel_fg;
+  box-shadow: none;
+}
+#nagara-settings .settings-search:focus { border-color: alpha(@panel_accent, 0.7); }
+
+#nagara-settings button {
+  color: @panel_fg;
+  min-height: 0;
+  min-width: 0;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+  background-image: none;
+  box-shadow: none;
+}
+#nagara-settings .nav-button,
+#nagara-settings .search-result {
+  padding: 11px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background-color: transparent;
+  color: alpha(@panel_fg, 0.85);
+  transition: background-color 130ms ease-out, color 130ms ease-out;
+}
+#nagara-settings .nav-button image,
+#nagara-settings .search-result image { margin-right: 3px; }
+#nagara-settings .nav-button:hover,
+#nagara-settings .search-result:hover { background-color: @panel_control; }
+#nagara-settings .nav-active,
+#nagara-settings .nav-active:hover {
+  color: @panel_fg;
+  border-color: transparent;
+  background-color: @panel_selection;
+  background-image: none;
+  box-shadow: none;
+}
+#nagara-settings .nav-active:focus {
+  border-color: @panel_accent;
+  outline-style: none;
+}
+#nagara-settings .nav-active image { color: @panel_accent; }
+#nagara-settings .search-result {
+  background-color: alpha(@panel_fg, 0.042);
+  border-color: alpha(@panel_fg, 0.10);
+}
+
+#nagara-settings .action,
+#nagara-settings .primary,
+#nagara-settings .close-button {
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-weight: 600;
+  border: 1px solid @panel_divider;
+  background-color: @panel_control;
+  transition: background-color 130ms ease-out, border-color 130ms ease-out;
+}
+#nagara-settings .action:hover,
+#nagara-settings .close-button:hover { background-color: @panel_hover; }
+#nagara-settings .action:disabled {
+  background-color: alpha(@panel_fg, 0.035);
+  color: alpha(@panel_fg, 0.42);
+}
+#nagara-settings .close-button { padding: 8px; }
+#nagara-settings .primary {
+  background-color: @panel_accent;
+  color: @panel_bg;
+  border-color: alpha(@panel_fg, 0.4);
+  font-weight: 700;
+}
+#nagara-settings .primary:hover { background-color: mix(@panel_accent, @panel_fg, 0.24); }
+#nagara-settings .wallpaper-hero {
+  border-radius: 9px;
+  background-color: alpha(@panel_accent, 0.11);
+}
+#nagara-settings .wallpaper-name {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background-color: alpha(@panel_bg, 0.85);
+  color: @panel_fg;
+  font-weight: 600;
+}
+
+#nagara-settings .section-title {
+  color: @panel_fg;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+#nagara-settings .settings-card,
+#nagara-settings .theme-tile {
+  background-color: @panel_surface;
+  border: 1px solid @panel_divider;
+  border-radius: 8px;
+}
+#nagara-settings .theme-tile {
+  padding: 11px 10px;
+  transition: background-color 130ms ease-out, border-color 130ms ease-out;
+}
+#nagara-settings .theme-tile:hover { background-color: alpha(@panel_accent, 0.10); }
+#nagara-settings .theme-active,
+#nagara-settings .theme-active:hover {
+  background-color: @panel_selection;
+  border-color: alpha(@panel_accent, 0.43);
+}
+#nagara-settings .setting-row { padding: 12px 13px; min-height: 35px; }
+#nagara-settings .row-icon {
+  color: @panel_accent;
+  border-radius: 8px;
+  padding: 7px;
+  background-color: alpha(@panel_accent, 0.10);
+}
+#nagara-settings .setting-title { font-weight: 600; }
+#nagara-settings .setting-detail,
+#nagara-settings .theme-hint,
+#nagara-settings .media-artist { font-size: 12px; color: alpha(@panel_fg, 0.72); }
+#nagara-settings .shortcut,
+#nagara-settings .setting-value {
+  font-family: "OpenMono", monospace;
+  font-size: 11px;
+  color: @panel_accent;
+}
+#nagara-settings .shortcut {
+  border: 1px solid alpha(@panel_fg, 0.11);
+  border-radius: 5px;
+  padding: 7px 8px;
+  background-color: alpha(@panel_accent, 0.075);
+}
+#nagara-settings separator {
+  margin-left: 13px;
+  margin-right: 13px;
+  background: alpha(@panel_fg, 0.09);
+}
+
+#nagara-settings scale trough {
+  min-height: 5px;
+  border: 0;
+  border-radius: 4px;
+  background-color: alpha(@panel_fg, 0.16);
+}
+#nagara-settings scale highlight {
+  min-height: 5px;
+  border: 0;
+  border-radius: 4px;
+  background-color: @panel_accent;
+}
+#nagara-settings scale slider {
+  min-width: 12px;
+  min-height: 12px;
+  border-radius: 8px;
+  border: 1px solid @panel_bg;
+  background-color: @panel_accent;
+  background-image: none;
+}
+#nagara-settings switch {
+  min-height: 18px;
+  min-width: 35px;
+  border-radius: 12px;
+  color: @panel_fg;
+  background-color: alpha(@panel_fg, 0.12);
+  background-image: none;
+  border-color: alpha(@panel_fg, 0.16);
+}
+#nagara-settings switch:checked { background-color: @panel_accent; color: @panel_bg; }
+#nagara-settings switch slider {
+  min-width: 14px;
+  min-height: 14px;
+  margin: 1px;
+  border-radius: 10px;
+  border: 0;
+  background-color: @panel_bg;
+  background-image: none;
+  box-shadow: none;
+}
+#nagara-settings scrollbar slider { min-width: 4px; background-color: alpha(@panel_fg, 0.37); }
+#nagara-settings .settings-status {
+  margin: 0 23px 16px;
+  padding: 8px 11px;
+  color: @panel_accent;
+  background-color: alpha(@panel_accent, 0.11);
+  border-radius: 6px;
+}
+#nagara-settings .status-error { color: #ffc197; background-color: alpha(#ec844e, 0.12); }
+
+#nagara-settings .media-card { padding: 14px; }
+#nagara-settings .media-note {
+  border-radius: 8px;
+  color: @panel_accent;
+  background-color: alpha(@panel_accent, 0.13);
+}
+#nagara-settings .media-title { font-weight: 700; }
+#nagara-settings .media-action {
+  min-width: 35px;
+  min-height: 26px;
+  border-radius: 8px;
+  border-color: alpha(@panel_fg, 0.11);
+  background-color: @panel_control;
+}
+#nagara-settings .media-action:hover { background-color: @panel_hover; }
+
+#nagara-settings .system-metrics { padding: 13px 15px; }
+#nagara-settings .metric-value { color: @panel_accent; }
+#nagara-settings progressbar trough,
+#nagara-settings progressbar progress {
+  min-height: 5px;
+  border: 0;
+  border-radius: 4px;
+  background-image: none;
+}
+#nagara-settings progressbar trough { background-color: @panel_divider; }
+#nagara-settings progressbar progress { background-color: @panel_accent; }
+#nagara-settings .temperatures {
+  padding-top: 8px;
+  border-top: 1px solid alpha(@panel_fg, 0.11);
+  color: alpha(@panel_fg, 0.75);
+}
+
+#nagara-settings .window-sample {
+  padding: 19px;
+  background-color: alpha(@panel_accent, 0.045);
+}
+#nagara-settings .window-sample-frame {
+  color: @panel_fg;
+  padding: 15px 24px;
+  background-color: @panel_bg;
+  border-color: @panel_window_border;
+  border-style: solid;
+}
+#nagara-settings .monitor-map {
+  color: @panel_fg;
+  background-color: alpha(@panel_bg, 0.42);
+  border-radius: 8px;
+  margin: 7px 12px 0;
+}
+#nagara-settings .settings-combo button,
+#nagara-settings spinbutton {
+  color: @panel_fg;
+  background-color: @panel_control;
+  border: 1px solid alpha(@panel_fg, 0.15);
+  border-radius: 8px;
+}
+#nagara-settings .settings-combo button {
+  padding: 7px 9px;
+}
+#nagara-settings spinbutton entry {
+  color: @panel_fg;
+  background-color: transparent;
+}
+#nagara-settings .primary:disabled {
+  background-color: @panel_control;
+  color: alpha(@panel_fg, 0.45);
+  border-color: @panel_divider;
+}
+
+#nagara-settings .bar-preview {
+  margin: 2px 6px;
+  padding: 0 5px;
+  color: @panel_fg;
+  border-radius: 9px;
+  font-family: "OpenMono", monospace;
+  font-size: 15px;
+  transition: background-color 105ms ease-out;
+}
+#nagara-settings .bar-preview-clock {
+  margin: 6px 0;
+  padding: 0 6px;
+  border-left: 1px solid alpha(@panel_fg, 0.38);
+}
+#nagara-settings .bar-preview-workspace {
+  padding: 0 6px;
+  margin: 3px 0;
+  border-radius: 6px;
+  color: @panel_bg;
+  background: @panel_accent;
+}
+#nagara-settings .theme-tile {
+  min-height: 26px;
+}
+#nagara-settings .settings-tabs {
+  border: 1px solid @panel_divider;
+  border-radius: 8px;
+  padding: 3px;
+  background: @panel_surface;
+}
+#nagara-settings .settings-tabs button {
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: alpha(@panel_fg, 0.76);
+  transition: background-color 130ms ease-out;
+}
+#nagara-settings .settings-tabs button:hover {
+  background: alpha(@panel_fg, 0.08);
+}
+#nagara-settings .settings-tabs button:checked {
+  background: alpha(@panel_accent, 0.20);
+  color: @panel_fg;
+}
+
+#nagara-settings .settings-disclosure {
+  padding: 0 11px;
+}
+#nagara-settings .settings-disclosure > title {
+  min-height: 25px;
+  padding: 9px 2px;
+  border-radius: 6px;
+}
+#nagara-settings .settings-disclosure > title:hover {
+  background-color: @panel_surface;
+}
+#nagara-settings .settings-disclosure > title arrow {
+  color: @panel_accent;
+  margin-right: 7px;
+}
+
+#nagara-settings .appearance-heading {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 2px 0 0;
+}
+#nagara-settings .appearance-palettes {
+  padding: 12px;
+  border: 1px solid alpha(@panel_fg, 0.10);
+  border-radius: 9px;
+  background-color: alpha(@panel_fg, 0.025);
+}
+#nagara-settings .appearance-subheading,
+#nagara-settings .appearance-options .section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: alpha(@panel_fg, 0.74);
+}
+#nagara-settings .appearance-divider {
+  margin: 4px 0 1px;
+  background-color: @panel_divider;
+}
+
+
+#nagara-settings .launcher-preview-surface {
+  padding: 4px;
+  background: @panel_glass;
+  border: 1px solid @panel_window_border;
+  border-radius: 8px;
+}
+
+#nagara-settings .launcher-preview-tile {
+  background: @panel_surface;
+  border: 1px solid @panel_divider;
+  border-radius: 6px;
+}
+
+
+#nagara-settings.catalog-dialog {
+  background: mix(@panel_glass, @panel_bg, 0.75);
+}
+
+#nagara-settings.catalog-dialog headerbar {
+  background: @panel_surface;
+  color: @panel_fg;
+  border: 0;
+  border-bottom: 1px solid @panel_divider;
+  box-shadow: none;
+  padding: 6px 14px;
+}
+
+#nagara-settings .catalog-list {
+  background: @panel_surface;
+  border: 1px solid @panel_divider;
+  border-radius: 8px;
+}
+
+#nagara-settings .catalog-row {
+  min-height: 32px;
+  padding: 8px 10px;
+  border-bottom: 1px solid @panel_divider;
+}
+
+#nagara-settings .catalog-row:last-child {
+  border-bottom: 0;
+}
+
+#nagara-settings.catalog-dialog .settings-search:focus {
+  outline-style: none;
+  border-color: @panel_accent;
+}
+
+#nagara-settings.catalog-dialog button.destructive-action {
+  color: @panel_bg;
+  background: #ec844e;
+  border: 1px solid #ec844e;
+  border-radius: 8px;
+  padding: 7px 11px;
+}

@@ -1,0 +1,59 @@
+[general]
+mod_key = "Super"
+autostart = [@SESSION@]
+
+[layout]
+mode = "scrolling"
+gap = 8
+client_maximize = "edges"
+
+[appearance]
+corner_radius = 8
+border_width = 1
+
+[appearance.blur]
+enabled = true
+client_requests = false
+optimized = false
+passes = 3
+radius = 4
+
+[animation.layers]
+enabled = true
+duration_ms = 230
+curve = "easeout"
+effect = "nagara_layer_slide"
+
+[[layer_rule]]
+match.namespace = ["^waybar$", "^launcher$", "^notifications$", "^wallpaper-gallery$"]
+blur = true
+blur_optimized = false
+blur_ignore_alpha = 0.05
+
+[[window_rule]]
+match.app_id = "^local[.]nagara[.]Settings$"
+default_floating = true
+default_floating_size_px = { width = 1000, height = 740 }
+blur = true
+
+[[window_rule]]
+match.app_id = "^local[.]nagara[.]Settings$"
+match.title = "^Aplicativos do lançador$"
+default_floating_size_px = { width = 620, height = 570 }
+
+[[window_rule]]
+match.app_id = "^kitty$"
+blur = true
+
+[keybinds]
+"Mod+Space" = @LAUNCHER@
+"Mod+N" = @PANEL@
+"Mod+Shift+N" = @SETTINGS@
+"Mod+V" = @CLIPBOARD@
+"Mod+W" = @WALLPAPER@
+"Mod+Return" = "spawn kitty"
+"Mod+Q" = "window-close"
+"Mod+F" = "window-toggle-maximize-to-edges"
+
+[include]
+files = [@COLORS@, @WIDGETS@, @ANIMATION@]

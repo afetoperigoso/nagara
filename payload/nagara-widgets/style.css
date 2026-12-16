@@ -1,0 +1,48 @@
+#nagara-ascii-widget {
+  color: @panel_fg;
+  background-color: @panel_glass;
+  border: 1px solid @panel_window_border;
+  border-radius: 8px;
+}
+#nagara-ascii-widget .widget-status {
+  padding: 5px 9px;
+  border-radius: 5px;
+  background-color: @panel_glass;
+  font: 12px "Adwaita Sans";
+  color: @panel_fg;
+}
+#nagara-ascii-widget .widget-action,
+#nagara-ascii-widget .widget-pin,
+#nagara-art-picker .art-choice {
+  color: @panel_fg;
+  background-image: none;
+  box-shadow: none;
+  text-shadow: none;
+  border: 1px solid @panel_divider;
+  border-radius: 6px;
+  background-color: @panel_control;
+}
+#nagara-ascii-widget .widget-pin {
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 5px;
+  background-color: transparent;
+  border-color: transparent;
+}
+#nagara-ascii-widget .widget-fixed {
+  color: @panel_accent;
+}
+#nagara-ascii-widget .widget-action:hover,
+#nagara-art-picker .art-choice:hover {
+  border-color: alpha(@panel_accent, 0.46);
+  background-color: @panel_hover;
+}
+#nagara-ascii-widget .widget-pin:disabled { color: alpha(@panel_fg, 0.24); }
+#nagara-art-picker, #nagara-art-picker headerbar {
+  color: @panel_fg;
+  background: @panel_bg;
+}
+#nagara-art-picker .art-choice { padding: 7px; }
+.widget-menu { background-color: @panel_bg; border: 1px solid @panel_window_border; border-radius: 8px; }
+.widget-menu menuitem { color: @panel_fg; padding: 6px 9px; }
+.widget-menu menuitem:hover { background-color: @panel_hover; }

@@ -1,0 +1,194 @@
+#nagara-panel, #nagara-panel scrolledwindow, #nagara-panel viewport, #nagara-panel-dismiss {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#nagara-panel * {
+  color: @panel_fg;
+  font-family: "Adwaita Sans", sans-serif;
+  font-size: 13px;
+}
+
+.panel-frame {
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.card {
+  background: @panel_glass;
+  border: 1px solid @panel_window_border;
+  border-radius: 8px;
+  padding: 9px;
+}
+
+
+#nagara-panel .clock,
+#nagara-panel .day,
+#nagara-panel .metric-value {
+  font-family: "OpenMono", monospace;
+}
+#nagara-panel .clock { font-size: 34px; }
+#nagara-panel .date {
+  min-width: 32px;
+  padding: 3px 4px;
+  border-radius: 5px;
+  border: 1px solid alpha(@panel_accent, 0.24);
+  background: alpha(@panel_bg, 0.32);
+  font-size: 11px;
+}
+
+#nagara-panel button {
+  background-image: none;
+  box-shadow: none;
+  text-shadow: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+#nagara-panel button:hover {
+  background-color: @panel_hover;
+}
+#nagara-panel button.clock-card {
+  padding: 8px 12px;
+  background-color: @panel_glass;
+}
+#nagara-panel button.clock-card:hover {
+  background-color: shade(@panel_glass, 1.24);
+}
+#nagara-panel .app-icon {
+  min-width: 39px;
+  min-height: 39px;
+  border: 1px solid @panel_divider;
+  border-radius: 8px;
+  background-color: @panel_control;
+}
+#nagara-panel .app-icon:hover {
+  border-color: @panel_accent;
+  background-color: @panel_hover;
+}
+
+#nagara-panel .notifications {
+  padding: 8px;
+  border-radius: 8px;
+  border: 0;
+  background-color: @panel_control;
+}
+#nagara-panel .notifications:hover { background-color: @panel_hover; }
+
+.calendar-card {
+  padding: 8px 9px 10px;
+}
+#nagara-panel .month {
+  font-size: 16px;
+  font-weight: bold;
+}
+#nagara-panel .month-arrow, #nagara-panel .quick-action {
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+}
+#nagara-panel .month-arrow { padding: 6px; }
+#nagara-panel .weekday {
+  min-height: 18px;
+  color: alpha(@panel_fg, 0.75);
+  font-size: 12px;
+}
+#nagara-panel .day {
+  min-width: 29px;
+  min-height: 29px;
+  font-size: 15px;
+}
+#nagara-panel .other-month { color: alpha(@panel_fg, 0.49); }
+#nagara-panel .today {
+  border-radius: 50%;
+  background: @panel_accent;
+  color: @panel_bg;
+  font-weight: bold;
+}
+
+#nagara-panel .metric-value { color: @panel_accent; }
+#nagara-panel progressbar trough, #nagara-panel progressbar progress {
+  min-width: 1px;
+  min-height: 4px;
+  border: 0;
+  border-radius: 3px;
+}
+#nagara-panel progressbar trough { background: alpha(@panel_fg, 0.14); }
+#nagara-panel progressbar progress { background: @panel_accent; }
+
+.temperatures {
+  padding-top: 8px;
+  border-top: 1px solid @panel_divider;
+}
+
+#nagara-panel .media-note {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 8px;
+  color: @panel_accent;
+  background: alpha(@panel_accent, 0.13);
+}
+#nagara-panel .media-title { font-size: 13px; font-weight: bold; }
+#nagara-panel .media-artist { color: alpha(@panel_fg, 0.72); }
+#nagara-panel .media-action, #nagara-panel .volume-action {
+  min-width: 30px;
+  min-height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background-color: @panel_control;
+}
+#nagara-panel .media-action:hover, #nagara-panel .volume-action:hover {
+  background-color: @panel_hover;
+}
+
+#nagara-panel scale { padding: 4px 0; }
+#nagara-panel .volume-card scale { padding: 4px 9px 4px 7px; }
+#nagara-panel scale trough {
+  min-height: 5px;
+  background: alpha(@panel_fg, 0.15);
+  border: 0;
+  border-radius: 4px;
+}
+#nagara-panel scale highlight {
+  background: @panel_accent;
+  border: 0;
+  border-radius: 4px;
+}
+#nagara-panel scale slider {
+  min-width: 13px;
+  min-height: 13px;
+  background: @panel_accent;
+  border: 1px solid @panel_bg;
+  border-radius: 50%;
+  box-shadow: none;
+}
+#nagara-panel scrollbar slider {
+  min-width: 4px;
+  background: alpha(@panel_fg, 0.42);
+}
+
+.controls { padding: 4px; }
+#nagara-panel .quick-action { min-height: 32px; }
+#nagara-panel .month-arrow:hover, #nagara-panel .quick-action:hover {
+  background-color: @panel_hover;
+}
+
+
+#nagara-panel .timing-value {
+  font-family: "OpenMono", monospace;
+  font-size: 22px;
+}
+
+#nagara-panel button.timing-control {
+  padding: 5px 7px;
+  border: 1px solid @panel_divider;
+  border-radius: 6px;
+  background-color: @panel_control;
+}
+
+#nagara-panel button.timing-control:hover {
+  background-color: @panel_hover;
+}

@@ -1,0 +1,118 @@
+@import "colors.css";
+
+* {
+  border: 0;
+  min-height: 0;
+  box-shadow: none;
+  text-shadow: none;
+  font-family: "OpenMono", "IosevkaTermSlab Nerd Font Mono", monospace;
+  font-size: 15px;
+}
+
+window#waybar { background: transparent; color: @foreground; }
+.modules-left, .modules-right {
+  margin: 2px 6px;
+  padding: 0 5px;
+  background: alpha(@background, 0.44);
+  border-radius: 9px;
+}
+window#waybar.nagara-hidden > box { opacity: 0; transition: none; }
+window#waybar .modules-left { transition: opacity 180ms ease-in-out; }
+window#waybar.nagara-panel-open .modules-left { opacity: 0; }
+
+#workspaces button {
+  min-width: 24px;
+  margin: 3px 1px;
+  padding: 0 3px;
+  border-radius: 6px;
+  font-weight: bold;
+  background: transparent;
+  color: alpha(@foreground, 0.74);
+}
+#workspaces button:hover {
+  background: alpha(@wallpaper_accent, 0.23);
+  color: @foreground;
+}
+#workspaces button.active, #workspaces button.focused,
+#workspaces button.active:hover, #workspaces button.focused:hover {
+  background: @wallpaper_accent;
+  color: @background;
+  font-weight: bold;
+}
+#workspaces button.urgent { color: @warning; }
+
+#clock {
+  margin: 4px 0 4px 6px;
+  padding: 0 7px;
+  border-left: 1px solid alpha(@foreground, 0.38);
+  font-weight: bold;
+  letter-spacing: 0.25px;
+  color: @foreground;
+}
+#tray { margin: 6px 0; padding: 0 8px; }
+#custom-painel, #custom-bandeja, #pulseaudio, #custom-notificacoes {
+  margin: 0;
+  border-radius: 6px;
+  font-family: "IosevkaTermSlab Nerd Font Mono";
+}
+#custom-bandeja {
+  min-width: 22px;
+  padding: 0 3px;
+  font-size: 19px;
+  color: alpha(@foreground, 0.74);
+}
+#minimizadas {
+  margin: 6px 0;
+}
+#minimizadas button {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: transparent;
+  color: @foreground;
+}
+#minimizadas button:hover {
+  background-color: alpha(@wallpaper_accent, 0.16);
+  color: @wallpaper_accent;
+}
+#custom-painel, #pulseaudio, #custom-notificacoes {
+  min-width: 22px;
+  padding: 0 5px;
+  font-size: 25px;
+}
+#custom-painel {
+  margin-right: 3px;
+  background-image: -gtk-recolor(url("../nagara-panel/menu-aro-detalhes-symbolic.svg"));
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 1em 1em;
+}
+#pulseaudio.muted { color: @dim; }
+
+.aplicativos.expanded #custom-bandeja {
+  margin: 6px 0;
+  border-left: 1px solid alpha(@foreground, 0.38);
+  border-radius: 0 6px 6px 0;
+  color: @wallpaper_accent;
+}
+#custom-painel:hover, #custom-bandeja:hover, #pulseaudio:hover, #custom-notificacoes:hover {
+  background-color: alpha(@wallpaper_accent, 0.16);
+  color: @wallpaper_accent;
+}
+
+tooltip {
+  background: alpha(@background, 0.94);
+  color: @foreground;
+  border: 1px solid alpha(@foreground, 0.24);
+  border-radius: 5px;
+}
+
+#custom-sunshine {
+  min-width: 24px;
+  margin: 4px 0;
+  border-radius: 6px;
+  background-image: url("/usr/share/icons/hicolor/scalable/apps/dev.lizardbyte.app.Sunshine.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px 18px;
+}
+#custom-sunshine:hover { background-color: alpha(@wallpaper_accent, 0.16); }

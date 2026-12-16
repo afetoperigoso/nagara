@@ -1,0 +1,122 @@
+#!/usr/bin/python3
+"""Command line and session entry point for Nagara Shell."""
+
+import argparse
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
+PORTABLE_BAR = CONFIG / "waybar/nagara.json"
+LEGACY_BAR = HOME / "Work/umbriel-nagara/bar.json"
+UI = {"panel": ("panel.py",), "launcher": ("launcher.py",), "settings": ("settings.py",),
+      "notifications": ("history.py", "notifications"), "clipboard": ("history.py", "clipboard")}
+
+
+TRANSIENTS = {
+    "launcher": "local.nagara.Launcher",
+    "panel": "local.nagara.Dashboard",
+    "notifications": "local.nagara.Notifications",
+    "clipboard": "local.nagara.Clipboard",
+}
+
+
+def dismiss_other_surfaces(action):
+    for name, app_id in TRANSIENTS.items():
+        if action == name:
+            continue
+        path = "/" + app_id.replace(".", "/")
+        try:
+            subprocess.run(
+                ["gdbus", "call", "--session", "--timeout", "1", "--dest", app_id,
+                 "--object-path", path, "--method", "org.gtk.Actions.Activate", "dismiss", "[]", "{}"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+
+
+def exec_command(args, env):
+    os.execvpe(str(args[0]), [str(item) for item in args], env)
+
+
+def session(env):
+    if not PORTABLE_BAR.is_file():
+        exec_command([HOME / "Work/umbriel-nagara/iniciar-shell"], env)
+    def terminate(_signal, _frame):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, terminate)
+    supervisor = [
+        ["awww-daemon", "--no-cache"],
+        ["wl-paste", "--watch", "cliphist", "store"],
+    ]
+    children = []
+    try:
+        for args in supervisor:
+            children.append(subprocess.Popen(args, env=env))
+        subprocess.run(["systemctl", "--user", "import-environment", "WAYLAND_DISPLAY", "XDG_CONFIG_HOME"],
+                       env={**env, "XDG_CONFIG_HOME": str(CONFIG)}, check=False)
+        subprocess.run(["systemctl", "--user", "start", "--no-block", "mako.service"], env=env, check=False)
+        children.append(subprocess.Popen([sys.executable, ROOT / "tools/palette", "background"], env=env))
+        children.append(subprocess.Popen([sys.executable, CONFIG / "nagara-widgets/widget.py", "--restore"], env=env))
+        bar = subprocess.Popen(["waybar", "-c", PORTABLE_BAR, "-s", CONFIG / "waybar/style.css"], env=env)
+        children.append(bar)
+        return bar.wait()
+    finally:
+        for process in children:
+            if process.poll() is None:
+                process.terminate()
+        for process in children:
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=[*UI, "widgets", "theme", "install", "adopt", "doctor", "session", "start"])
+    parser.add_argument("args", nargs=argparse.REMAINDER)
+    call = parser.parse_args()
+    command = shutil.which("nagara") or str(Path(sys.argv[0]).absolute())
+    env = {**os.environ, "NAGARA_COMMAND": command}
+    if call.action in UI:
+        dismiss_other_surfaces(call.action)
+        script, *args = UI[call.action]
+        exec_command([sys.executable, CONFIG / "nagara-panel" / script, *args, *call.args], env)
+    if call.action == "widgets":
+        exec_command([sys.executable, CONFIG / "nagara-widgets/widget.py", *call.args], env)
+    if call.action == "theme":
+        legacy = HOME / ".local/bin/eos-theme"
+        tool = legacy if not PORTABLE_BAR.exists() and legacy.is_file() else ROOT / "tools/palette"
+        exec_command([sys.executable, tool, *call.args], env)
+    if call.action in ("install", "adopt"):
+        exec_command([sys.executable, ROOT / "tools/install.py", call.action, *call.args], env)
+    if call.action == "doctor":
+        missing = [name for name in ("umbriel", "waybar", "mako", "notify-send", "awww", "wl-paste", "cliphist", "wpctl")
+                   if not shutil.which(name)]
+        profile = PORTABLE_BAR if PORTABLE_BAR.is_file() else LEGACY_BAR
+        print(f"Perfil Waybar: {profile}")
+        if missing:
+            print("Dependências ausentes: " + ", ".join(missing), file=sys.stderr)
+        if not profile.is_file():
+            print("Instale o perfil com nagara install.", file=sys.stderr)
+        for script, *_ in UI.values():
+            if not (CONFIG / "nagara-panel" / script).is_file():
+                print(f"Componente ausente: {script}", file=sys.stderr)
+                return 1
+        return int(bool(missing) or not profile.is_file())
+    if call.action == "session":
+        return session(env)
+    exec_command(["umbriel", "-c", CONFIG / "umbriel/config.toml"], env)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

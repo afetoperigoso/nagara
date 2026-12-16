@@ -1,0 +1,77 @@
+#nagara-history, #nagara-history viewport, #nagara-history scrolledwindow,
+#nagara-history list {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+#nagara-history * {
+  color: @panel_fg;
+  font-family: "Adwaita Sans", sans-serif;
+  font-size: 13px;
+}
+
+.history-frame {
+  padding: 14px;
+  background-color: @panel_glass;
+  border: 1px solid @panel_window_border;
+  border-radius: 8px;
+}
+
+#nagara-history .history-heading { font-size: 19px; font-weight: bold; }
+#nagara-history button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: @panel_control;
+  box-shadow: none;
+}
+#nagara-history button:hover { background: @panel_hover; }
+
+#nagara-history searchbar > revealer > box {
+  padding: 0 0 10px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#nagara-history entry {
+  min-height: 32px;
+  padding: 2px 9px;
+  color: @panel_fg;
+  background: @panel_control;
+  border: 1px solid @panel_divider;
+  border-radius: 8px;
+  box-shadow: none;
+}
+#nagara-history entry:focus { border-color: alpha(@panel_accent, 0.55); }
+
+#nagara-history row { background: transparent; padding: 0 0 6px; }
+.history-item {
+  min-height: 24px;
+  padding: 9px;
+  border-radius: 8px;
+  border: 1px solid @panel_divider;
+  background-color: @panel_surface;
+}
+.clipboard row:hover .history-item, .clipboard row:selected .history-item {
+  background-color: @panel_hover;
+  border-color: alpha(@panel_accent, 0.33);
+}
+#nagara-history .history-icon {
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 6px;
+  color: @panel_accent;
+  background: alpha(@panel_accent, 0.10);
+}
+#nagara-history .history-thumbnail {
+  background: alpha(@panel_fg, 0.06);
+  border: 1px solid @panel_divider;
+}
+#nagara-history .history-app { color: @panel_accent; font-size: 11px; }
+#nagara-history.notifications .history-title { font-weight: bold; }
+#nagara-history .history-body, #nagara-history .history-empty { color: alpha(@panel_fg, 0.72); }
+#nagara-history scrollbar slider { min-width: 4px; background: alpha(@panel_fg, 0.40); }

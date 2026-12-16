@@ -1,0 +1,12 @@
+name: Verificar Nagara
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm git python python-pillow gtk3 gtk-layer-shell json-glib
+      - uses: actions/checkout@v4
+      - run: make test

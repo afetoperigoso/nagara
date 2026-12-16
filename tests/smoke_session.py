@@ -1,0 +1,105 @@
+"""Exercise the installed shell in an isolated Wayland session."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def until(callback, label):
+    for _ in range(55):
+        result = callback()
+        if result:
+            return result
+        time.sleep(0.1)
+    raise AssertionError(label)
+
+
+def test_shell(home):
+    config, runtime, state = (home / name for name in ("config", "run", "state"))
+    runtime.mkdir(mode=0o700)
+    env = {**os.environ, "HOME": str(home), "XDG_RUNTIME_DIR": str(runtime),
+           "XDG_CONFIG_HOME": str(config), "XDG_STATE_HOME": str(state),
+           "XDG_DATA_DIRS": "/usr/share:/usr/local/share",
+           "XDG_CACHE_HOME": str(home / "cache"),
+           "PYTHONDONTWRITEBYTECODE": "1", "WLR_BACKENDS": "headless", "WLR_RENDERER": "pixman"}
+    for key in ("UMBRIEL_SOCKET", "WAYLAND_DISPLAY", "DISPLAY", "NAGARA_BIN_DIR"):
+        env.pop(key, None)
+    children = []
+
+    def run(*args):
+        return subprocess.check_output(args, env=env, stderr=log, text=True)
+
+    def spawn(*args):
+        process = subprocess.Popen(args, env=env, stdout=log, stderr=log)
+        children.append(process)
+        return process
+
+    def names():
+        return {entry["namespace"] for entry in json.loads(run("umbriel", "layers", "--json"))}
+
+    def action(app, name):
+        return run("gdbus", "call", "--session", "--dest", app, "--object-path",
+                   "/" + app.replace(".", "/"), "--method", "org.gtk.Actions.Activate",
+                   name, "[]", "{}")
+
+    with (home / "smoke.log").open("w+") as log:
+        try:
+            run(ROOT / "nagara", "install")
+            cli = home / ".local/bin/nagara"
+            run(cli, "theme", "render")
+            profile = config / "umbriel/config.toml"
+            # Run the packaged entry points directly in the isolated D-Bus session.
+            lines = [line for line in profile.read_text().splitlines() if not line.startswith("autostart")]
+            profile.write_text("\n".join(lines) + "\n")
+            spawn("umbriel", "-c", profile)
+            socket = until(lambda: next(runtime.glob("umbriel-*.sock"), None), "socket Umbriel")
+            env.update(UMBRIEL_SOCKET=str(socket), WAYLAND_DISPLAY=socket.stem.removeprefix("umbriel-"))
+            bar = spawn("waybar", "-c", config / "waybar/nagara.json", "-s", config / "waybar/style.css")
+            until(lambda: "waybar" in names(), "Waybar mapeada")
+            assert bar.poll() is None
+
+            spawn(cli, "panel")
+            until(lambda: "nagara-panel-dismiss" in names(), "menu lateral")
+            spawn(cli, "launcher")
+            until(lambda: "nagara-launcher-dismiss" in names(), "lançador")
+            until(lambda: "nagara-panel-dismiss" not in names(), "fechamento do menu ao abrir o lançador")
+            action("local.nagara.Launcher", "dismiss")
+            until(lambda: "nagara-launcher-dismiss" not in names(), "fechamento do lançador")
+
+            spawn("mako")
+            until(lambda: "org.freedesktop.Notifications" in run("busctl", "--user", "--no-pager", "list"),
+                  "servidor Mako")
+            run("notify-send", "Teste Nagara", "Notificação na sessão isolada")
+            until(lambda: "Teste Nagara" in run("makoctl", "list"), "notificação no Mako")
+            spawn(cli, "notifications")
+            until(lambda: "local.nagara.Notifications" in run("busctl", "--user", "--no-pager", "list"),
+                  "histórico de notificações")
+            until(lambda: "launcher" in names(), "histórico renderizado")
+            spawn(cli, "settings")
+            until(lambda: "Configurações" in run("umbriel", "windows"), "Configurações renderizadas")
+            assert bar.poll() is None
+            print("Sessão isolada: Waybar, menu, lançador, Mako, histórico e Configurações.")
+        except Exception:
+            log.seek(0)
+            print(log.read()[-9000:])
+            raise
+        finally:
+            for process in reversed(children):
+                if process.poll() is None:
+                    process.terminate()
+            for process in reversed(children):
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="nagara-shell-session-") as tmp:
+        test_shell(Path(tmp))

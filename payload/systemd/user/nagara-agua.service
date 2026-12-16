@@ -1,0 +1,7 @@
+[Unit]
+Description=Lembrete de hidratação do Nagara
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send --app-name=Hidratação --icon=weather-showers-symbolic "Hora de beber água" "Faça uma pausa e tome um copo de água."

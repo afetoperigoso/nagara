@@ -1,0 +1,78 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 40,
+  "spacing": 0,
+  "modules-left": [
+    "cffi/borda",
+    "umbriel/workspaces",
+    "clock"
+  ],
+  "modules-center": [],
+  "modules-right": [
+    "group/aplicativos",
+    "pulseaudio",
+    "custom/notificacoes"
+  ],
+  "clock": {
+    "format": "{:%H:%M}",
+    "tooltip-format": "Data: {:%d/%m/%Y}",
+    "interval": 60,
+    "on-click": "@COMMAND@ panel",
+    "tooltip": false
+  },
+  "pulseaudio": {
+    "format": "󰕾",
+    "format-muted": "󰖁",
+    "on-click": "pavucontrol",
+    "scroll-step": 5,
+    "on-scroll-up": "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "tooltip-format": "Volume: {volume}%\nClique: mixer · roda: volume · botão direito: mutar",
+    "tooltip": false
+  },
+  "tray": {
+    "icon-size": 18,
+    "spacing": 6,
+    "tooltip": false
+  },
+  "umbriel/workspaces": {
+    "format": "{index}",
+    "all-outputs": false,
+    "display-condition": "only-populated",
+    "tooltip": false
+  },
+  "exclusive": false,
+  "custom/notificacoes": {
+    "format": "",
+    "tooltip-format": "Notificações recentes",
+    "on-click": "@COMMAND@ notifications",
+    "tooltip": false
+  },
+  "cffi/borda": {
+    "module_path": "@CONFIG@/waybar/borda.so.1"
+  },
+  "reload_style_on_change": true,
+  "custom/bandeja": {
+    "format": "󰅁",
+    "tooltip-format": "Mostrar ou recolher os aplicativos",
+    "tooltip": false
+  },
+  "cffi/minimizadas": {
+    "module_path": "@CONFIG@/waybar/minimizadas.so.2"
+  },
+  "group/aplicativos": {
+    "orientation": "horizontal",
+    "drawer": {
+      "click-to-reveal": true,
+      "transition-duration": 180,
+      "transition-left-to-right": false
+    },
+    "modules": [
+      "custom/bandeja",
+      "tray",
+      "cffi/minimizadas"
+    ]
+  }
+}

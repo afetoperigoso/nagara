@@ -1,0 +1,11 @@
+[Unit]
+Description=Lembrar de tomar água a cada 40 minutos
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=40min
+OnUnitActiveSec=40min
+AccuracySec=1s
+
+[Install]
+WantedBy=graphical-session.target
