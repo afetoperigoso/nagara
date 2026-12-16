@@ -1,4 +1,4 @@
-pkgname=nagara-shell
+pkgname=nagara
 pkgver=0.1.0
 pkgrel=2
 pkgdesc='Interface Nagara para o compositor Umbriel'
@@ -10,6 +10,8 @@ makedepends=('pkgconf' 'make' 'gcc')
 optdepends=('fuzzel: seletor textual de paleta' 'kitty: terminal para atalhos de aplicativos'
             'flatpak: atalhos de aplicativos Flatpak' 'wine: atalhos de executáveis Windows'
             'bluez: controles de Bluetooth' 'pavucontrol: mixer da Waybar')
+conflicts=('nagara-shell')
+replaces=('nagara-shell')
 options=('!debug')
 
 build() {

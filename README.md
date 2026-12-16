@@ -1,4 +1,4 @@
-# Nagara Shell
+# Nagara
 
 Interface de desktop para Umbriel. O projeto reúne a barra Waybar, o lançador, o menu lateral, as Configurações, os históricos, as notificações Mako e os widgets. A paleta do wallpaper alimenta as superfícies do shell. Os aplicativos têm preferências e dados próprios na conta do usuário.
 

@@ -1,4 +1,4 @@
-pkgbase = nagara-shell
+pkgbase = nagara
 	pkgdesc = Interface Nagara para o compositor Umbriel
 	pkgver = 0.1.0
 	pkgrel = 2
@@ -33,6 +33,8 @@ pkgbase = nagara-shell
 	optdepends = wine: atalhos de executáveis Windows
 	optdepends = bluez: controles de Bluetooth
 	optdepends = pavucontrol: mixer da Waybar
+	conflicts = nagara-shell
+	replaces = nagara-shell
 	options = !debug
 
-pkgname = nagara-shell
+pkgname = nagara
