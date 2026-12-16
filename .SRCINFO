@@ -1,7 +1,7 @@
 pkgbase = nagara-shell
 	pkgdesc = Interface Nagara para o compositor Umbriel
 	pkgver = 0.1.0
-	pkgrel = 1
+	pkgrel = 2
 	arch = x86_64
 	arch = aarch64
 	makedepends = pkgconf

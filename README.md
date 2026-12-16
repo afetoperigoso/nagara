@@ -20,7 +20,7 @@ make
 ~/.local/bin/nagara doctor
 ```
 
-Após instalar o perfil, selecione **Nagara** no login gráfico com o pacote instalado ou abra uma sessão usando `nagara start`. O perfil inicial trabalha com o monitor que o Umbriel detectar. Ele não traz regras específicas para hardware, jogos ou serviços de uma máquina.
+Para carregar os componentes numa sessão existente do Umbriel, use `nagara session` no autostart. Para iniciar diretamente o Umbriel com o perfil, use `nagara start`. O perfil inicial trabalha com o monitor que o Umbriel detectar.
 
 | Atalho | Componente |
 | --- | --- |

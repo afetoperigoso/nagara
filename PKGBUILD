@@ -1,6 +1,6 @@
 pkgname=nagara-shell
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Interface Nagara para o compositor Umbriel'
 arch=('x86_64' 'aarch64')
 depends=('python' 'python-gobject' 'python-cairo' 'python-pillow' 'gtk3' 'gtk-layer-shell'
@@ -29,7 +29,6 @@ package() {
     done
     install -Dm755 "$startdir/build/borda.so.1" "$dest/build/borda.so.1"
     install -Dm755 "$startdir/build/minimizadas.so.2" "$dest/build/minimizadas.so.2"
-    install -Dm644 "$startdir/packaging/nagara.desktop" "$pkgdir/usr/share/wayland-sessions/nagara.desktop"
     install -d "$pkgdir/usr/bin"
     ln -s ../share/nagara/nagara "$pkgdir/usr/bin/nagara"
 }
