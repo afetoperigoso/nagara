@@ -39,6 +39,7 @@ class ProfileTest(unittest.TestCase):
         before = profile.read_bytes()
         self.command(self.bin / "nagara", "install")
         self.assertEqual(profile.read_bytes(), before)
+        self.assertFalse(list((self.state / "nagara-shell").glob("backup-*")))
         profile.write_bytes(before + b"\n# local\n")
         self.command(self.bin / "nagara", "install", success=False)
         self.assertTrue(profile.read_bytes().endswith(b"# local\n"))

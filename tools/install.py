@@ -93,13 +93,6 @@ def activate(items, adopt):
         changed[path] = (data, mode, original, path.stat().st_mode & 0o777 if original is not None else mode)
     if not changed:
         return 0
-    backup = Path(tempfile.mkdtemp(prefix="backup-", dir=STATE))
-    index = {}
-    for n, (path, (_, _, original, mode)) in enumerate(changed.items()):
-        if original is not None:
-            (backup / str(n)).write_bytes(original)
-        index[str(path)] = {"backup": str(n) if original is not None else None, "mode": mode}
-    (backup / "index.json").write_text(json.dumps(index, indent=2) + "\n")
     applied = []
     try:
         for path, (data, mode, _, _) in changed.items():
@@ -115,7 +108,7 @@ def activate(items, adopt):
             else:
                 atomic_write(path, original, mode)
         raise
-    print(f"Arquivos atualizados: {len(changed)}. Backup: {backup}")
+    print(f"Arquivos atualizados: {len(changed)}.")
     return 0
 
 
