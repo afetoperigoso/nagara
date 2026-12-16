@@ -327,12 +327,12 @@
   border-radius: 8px;
 }
 
-#nagara-settings.catalog-dialog {
+#nagara-settings.catalog-dialog,
+#nagara-settings.catalog-dialog headerbar {
   background: mix(@panel_glass, @panel_bg, 0.75);
 }
 
 #nagara-settings.catalog-dialog headerbar {
-  background: @panel_surface;
   color: @panel_fg;
   border: 0;
   border-bottom: 1px solid @panel_divider;
