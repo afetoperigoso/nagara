@@ -692,14 +692,9 @@ class Dashboard(Gtk.ApplicationWindow):
         return card
 
     def history_button(self):
-        button = style(Gtk.Button(), "notifications")
-        row = box(horizontal=True, spacing=7)
-        row.set_halign(Gtk.Align.CENTER)
-        row.add(Gtk.Image.new_from_icon_name("preferences-system-notifications-symbolic",
-                                            Gtk.IconSize.MENU))
-        row.add(Gtk.Label(label="Notificações"))
-        button.add(row)
-        button.connect("clicked", lambda _button: self.run(*command("notifications")))
+        button = icon_button("preferences-system-notifications-symbolic", "Notificações",
+                             lambda: self.run(*command("notifications")), "notifications")
+        button.set_halign(Gtk.Align.CENTER)
         return button
 
     def controls_card(self):

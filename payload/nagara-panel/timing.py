@@ -100,40 +100,78 @@ class Timing:
         self.sync_lifetime()
 
 
-class TimingCard(Gtk.Expander):
+class TimingCard(Gtk.Box):
     def __init__(self, timing):
-        super().__init__(label="Cronômetro e temporizador")
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.timing = timing
         self.tick = 0
+        self.mode = None
         self.get_style_context().add_class("card")
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7, margin_top=7)
-        self.add(content)
-        stack = Gtk.Stack()
-        switcher = Gtk.StackSwitcher(stack=stack, halign=Gtk.Align.CENTER)
-        content.pack_start(switcher, False, False, 0)
-        content.pack_start(stack, False, False, 0)
+
+        modes = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        self.pack_start(modes, False, False, 0)
+        self.mode_buttons = {}
+        for name, icon, title in (
+            ("stopwatch", "document-open-recent-symbolic", "Cronômetro"),
+            ("timer", "alarm-symbolic", "Temporizador"),
+        ):
+            button = Gtk.Button()
+            button.get_style_context().add_class("timing-mode")
+            self.set_button_icon(button, icon, title)
+            button.connect("clicked", lambda _button, mode=name: self.select_mode(mode))
+            modes.pack_start(button, False, False, 0)
+            self.mode_buttons[name] = button
+
+        self.revealer = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
+                                     transition_duration=150)
+        self.pack_start(self.revealer, False, False, 0)
+        self.stack = Gtk.Stack(vhomogeneous=False, margin_top=7)
+        self.revealer.add(self.stack)
 
         stopwatch = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.stopwatch_value = self.add_display(stopwatch)
         self.stopwatch_toggle = self.add_controls(
             stopwatch, timing.toggle_stopwatch, timing.reset_stopwatch)
-        stack.add_titled(stopwatch, "stopwatch", "Cronômetro")
+        self.stack.add_named(stopwatch, "stopwatch")
 
         timer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.timer_value = self.add_display(timer)
         inputs = Gtk.Box(spacing=8, homogeneous=True)
         timer.add(inputs)
         minutes, seconds = divmod(timing.timer_duration, 60)
-        self.minutes = self.add_input(inputs, "Minutos", 999, minutes)
-        self.seconds = self.add_input(inputs, "Segundos", 59, seconds)
+        self.minutes = self.add_input(inputs, "Minutos", "min", 999, minutes)
+        self.seconds = self.add_input(inputs, "Segundos", "s", 59, seconds)
         self.timer_toggle = self.add_controls(
             timer, lambda: timing.toggle_timer(self.duration()), timing.reset_timer)
-        stack.add_titled(timer, "timer", "Temporizador")
-        self.connect("notify::expanded", self.sync_tick)
+        self.stack.add_named(timer, "timer")
         self.connect("map", self.sync_tick)
         self.connect("unmap", self.stop_tick)
         self.connect("destroy", self.stop_tick)
         self.refresh()
+
+    def select_mode(self, mode):
+        self.mode = None if self.mode == mode else mode
+        if self.mode:
+            self.stack.set_visible_child_name(self.mode)
+        for name, button in self.mode_buttons.items():
+            style = button.get_style_context()
+            if name == self.mode:
+                style.add_class("timing-active")
+            else:
+                style.remove_class("timing-active")
+        self.revealer.set_reveal_child(self.mode is not None)
+        self.sync_tick()
+
+    @staticmethod
+    def set_button_icon(button, icon, label):
+        image = button.get_image()
+        if image is None:
+            button.set_image(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.MENU))
+        elif image.get_icon_name()[0] != icon:
+            image.set_from_icon_name(icon, Gtk.IconSize.MENU)
+        accessible = button.get_accessible()
+        if accessible.get_name() != label:
+            accessible.set_name(label)
 
     @staticmethod
     def add_display(parent):
@@ -145,8 +183,10 @@ class TimingCard(Gtk.Expander):
     def add_controls(self, parent, toggle, reset):
         controls = Gtk.Box(spacing=6, homogeneous=True)
         parent.pack_start(controls, False, False, 0)
-        start = Gtk.Button(label="Iniciar")
-        clear = Gtk.Button(label="Zerar")
+        start = Gtk.Button()
+        clear = Gtk.Button()
+        self.set_button_icon(start, "media-playback-start-symbolic", "Iniciar")
+        self.set_button_icon(clear, "view-refresh-symbolic", "Zerar")
         for button, action in ((start, toggle), (clear, reset)):
             button.get_style_context().add_class("timing-control")
             button.connect("clicked", self.activate_control, action)
@@ -157,9 +197,9 @@ class TimingCard(Gtk.Expander):
         action()
         self.refresh()
 
-    def add_input(self, parent, name, maximum, value):
+    def add_input(self, parent, name, unit, maximum, value):
         field = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
-        caption = Gtk.Label(label=name)
+        caption = Gtk.Label(label=unit)
         spin = Gtk.SpinButton.new_with_range(0, maximum, 1)
         spin.set_numeric(True)
         spin.set_value(value)
@@ -174,7 +214,7 @@ class TimingCard(Gtk.Expander):
         return self.minutes.get_value_as_int() * 60 + self.seconds.get_value_as_int()
 
     def sync_tick(self, *_args):
-        if self.get_mapped() and self.get_expanded():
+        if self.get_mapped() and self.mode is not None:
             self.refresh()
             if not self.tick:
                 self.tick = GLib.timeout_add(200, self.refresh)
@@ -189,17 +229,22 @@ class TimingCard(Gtk.Expander):
     def refresh(self):
         timing = self.timing
         self.stopwatch_value.set_text(time_label(int(timing.elapsed())))
-        self.stopwatch_toggle.set_label("Pausar" if timing.stopwatch_start is not None
-                                        else "Retomar" if timing.stopwatch_elapsed else "Iniciar")
+        self.update_toggle(self.stopwatch_toggle, timing.stopwatch_start is not None,
+                           timing.stopwatch_elapsed > 0)
         remaining = timing.remaining()
         editable = remaining is None
         for field in (self.minutes, self.seconds):
             field.set_sensitive(editable)
         self.timer_toggle.set_sensitive(not editable or self.duration() > 0)
-        self.timer_toggle.set_label("Pausar" if timing.timer_deadline is not None
-                                    else "Retomar" if not editable else "Iniciar")
+        self.update_toggle(self.timer_toggle, timing.timer_deadline is not None, not editable)
         if timing.timer_finished:
             self.timer_value.set_text("Tempo esgotado")
         else:
             self.timer_value.set_text(time_label(self.duration() if editable else ceil(remaining)))
         return GLib.SOURCE_CONTINUE
+
+
+    def update_toggle(self, button, running, paused):
+        icon = "media-playback-pause-symbolic" if running else "media-playback-start-symbolic"
+        label = "Pausar" if running else "Retomar" if paused else "Iniciar"
+        self.set_button_icon(button, icon, label)

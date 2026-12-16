@@ -70,13 +70,14 @@
   background-color: @panel_hover;
 }
 
-#nagara-panel .notifications {
-  padding: 8px;
+#nagara-panel button.notifications {
+  min-width: 39px;
+  min-height: 32px;
   border-radius: 8px;
   border: 0;
   background-color: @panel_control;
 }
-#nagara-panel .notifications:hover { background-color: @panel_hover; }
+#nagara-panel button.notifications:hover { background-color: @panel_hover; }
 
 .calendar-card {
   padding: 8px 9px 10px;
@@ -182,13 +183,22 @@
   font-size: 22px;
 }
 
+#nagara-panel button.timing-mode,
 #nagara-panel button.timing-control {
+  min-width: 33px;
   padding: 5px 7px;
   border: 1px solid @panel_divider;
   border-radius: 6px;
   background-color: @panel_control;
 }
 
+#nagara-panel button.timing-mode:hover,
 #nagara-panel button.timing-control:hover {
   background-color: @panel_hover;
+}
+
+
+#nagara-panel button.timing-mode.timing-active {
+  background-color: @panel_selection;
+  border-color: @panel_window_border;
 }
