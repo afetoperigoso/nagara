@@ -278,7 +278,7 @@ class Card(Gtk.ApplicationWindow):
         self.placeholder.set_no_show_all(True)
         for label, action in (("Escolher aplicativo", self.choose_application),
                               ("Escolher foto", self.choose_photo)):
-            button = styled(Gtk.Button(label=label), "widget-action")
+            button = Gtk.Button(label=label)
             button.connect("clicked", lambda _button, callback=action: callback())
             self.placeholder.add(button)
             button.show()

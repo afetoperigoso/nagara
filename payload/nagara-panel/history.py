@@ -120,7 +120,7 @@ class History(Gtk.ApplicationWindow):
             header = Gtk.Box(spacing=10)
             header.pack_start(label(title, "history-heading"), True, True, 0)
             close = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
-            close.set_tooltip_text("Fechar (Esc)")
+            close.get_accessible().set_name("Fechar notificações")
             close.connect("clicked", lambda _button: self.close())
             header.pack_end(close, False, False, 0)
             frame.add(header)

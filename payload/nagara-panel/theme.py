@@ -2,10 +2,12 @@
 
 import re
 import tomllib
+from pathlib import Path
 
 from runtime import CONFIG, STATE
 
 PALETTE = STATE / "current/colors.toml"
+CONTROLS = Path(__file__).with_name("controls.css")
 
 
 WINDOW_CONFIG = CONFIG / "umbriel/config.toml"
@@ -71,4 +73,5 @@ def load_style(provider, stylesheet):
     geometry = (
         f"{', '.join(SYSTEM_SURFACES)} {{ border-width: {width}px; border-radius: {radius}px; }}"
     )
-    provider.load_from_data((definitions + stylesheet.read_text() + geometry).encode())
+    provider.load_from_data((definitions + CONTROLS.read_text()
+                             + stylesheet.read_text() + geometry).encode())

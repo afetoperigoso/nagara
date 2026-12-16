@@ -652,7 +652,7 @@ class Settings(Gtk.ApplicationWindow):
                 tile.destroy()
             images.clear()
             for app in catalog()[:prefs.LAUNCHER_RANGES["visible_apps"][2]]:
-                tile = styled(box(halign=Gtk.Align.CENTER), "launcher-preview-tile")
+                tile = box(halign=Gtk.Align.CENTER)
                 tile.set_size_request(34, 34)
                 image = Gtk.Image.new_from_gicon(app.icon, Gtk.IconSize.DIALOG)
                 tile.add(image)

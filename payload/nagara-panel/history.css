@@ -23,12 +23,7 @@
   min-width: 28px;
   min-height: 28px;
   padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: @panel_control;
-  box-shadow: none;
 }
-#nagara-history button:hover { background: @panel_hover; }
 
 #nagara-history searchbar > revealer > box {
   padding: 0 0 10px;
@@ -56,16 +51,20 @@
   border: 1px solid @panel_divider;
   background-color: @panel_surface;
 }
-.clipboard row:hover .history-item, .clipboard row:selected .history-item {
+#nagara-history.clipboard .history-item {
+  border-color: transparent;
+  background-color: transparent;
+}
+#nagara-history.clipboard row:hover .history-item {
   background-color: @panel_hover;
-  border-color: alpha(@panel_accent, 0.33);
+}
+#nagara-history.clipboard row:selected .history-item {
+  background-color: @panel_selection;
 }
 #nagara-history .history-icon {
   min-width: 26px;
   min-height: 26px;
-  border-radius: 6px;
   color: @panel_accent;
-  background: alpha(@panel_accent, 0.10);
 }
 #nagara-history .history-thumbnail {
   background: alpha(@panel_fg, 0.06);

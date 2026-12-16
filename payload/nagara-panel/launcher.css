@@ -40,26 +40,6 @@
 
 #nagara-launcher .launcher-app {
   padding: 0;
-  background: @panel_surface;
-  border: 1px solid @panel_divider;
-  border-radius: 8px;
-  box-shadow: none;
-  transition: background-color 130ms ease-out, border-color 130ms ease-out;
-}
-
-#nagara-launcher .launcher-app:hover,
-#nagara-launcher .launcher-app:focus {
-  background: @panel_hover;
-  border-color: @panel_window_border;
-}
-
-#nagara-launcher .launcher-app.launcher-selected {
-  background: @panel_selection;
-  border-color: @panel_accent;
-}
-
-#nagara-launcher .launcher-app:active {
-  background: @panel_selection;
 }
 
 #nagara-launcher .launcher-empty {

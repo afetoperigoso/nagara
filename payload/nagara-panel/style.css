@@ -41,43 +41,27 @@
 }
 
 #nagara-panel button {
-  background-image: none;
-  box-shadow: none;
-  text-shadow: none;
   min-width: 0;
   min-height: 0;
   padding: 0;
 }
-#nagara-panel button:hover {
-  background-color: @panel_hover;
-}
 #nagara-panel button.clock-card {
   padding: 8px 12px;
+  border-color: @panel_window_border;
   background-color: @panel_glass;
 }
 #nagara-panel button.clock-card:hover {
-  background-color: shade(@panel_glass, 1.24);
+  background-color: mix(@panel_glass, @panel_accent, 0.12);
 }
 #nagara-panel .app-icon {
   min-width: 39px;
   min-height: 39px;
-  border: 1px solid @panel_divider;
-  border-radius: 8px;
-  background-color: @panel_control;
-}
-#nagara-panel .app-icon:hover {
-  border-color: @panel_accent;
-  background-color: @panel_hover;
 }
 
 #nagara-panel button.notifications {
   min-width: 39px;
   min-height: 32px;
-  border-radius: 8px;
-  border: 0;
-  background-color: @panel_control;
 }
-#nagara-panel button.notifications:hover { background-color: @panel_hover; }
 
 .calendar-card {
   padding: 8px 9px 10px;
@@ -85,11 +69,6 @@
 #nagara-panel .month {
   font-size: 16px;
   font-weight: bold;
-}
-#nagara-panel .month-arrow, #nagara-panel .quick-action {
-  border: 0;
-  border-radius: 8px;
-  background-color: transparent;
 }
 #nagara-panel .month-arrow { padding: 6px; }
 #nagara-panel .weekday {
@@ -137,12 +116,6 @@
 #nagara-panel .media-action, #nagara-panel .volume-action {
   min-width: 30px;
   min-height: 26px;
-  border: 0;
-  border-radius: 8px;
-  background-color: @panel_control;
-}
-#nagara-panel .media-action:hover, #nagara-panel .volume-action:hover {
-  background-color: @panel_hover;
 }
 
 #nagara-panel scale { padding: 4px 0; }
@@ -173,8 +146,8 @@
 
 .controls { padding: 4px; }
 #nagara-panel .quick-action { min-height: 32px; }
-#nagara-panel .month-arrow:hover, #nagara-panel .quick-action:hover {
-  background-color: @panel_hover;
+#nagara-panel button.quick-action:not(:last-child) {
+  box-shadow: inset -1px 0 @panel_divider;
 }
 
 
@@ -190,7 +163,6 @@
   padding: 0;
   border: 0;
   border-radius: 5px 0 0 5px;
-  background: transparent;
   box-shadow: inset -1px 0 @panel_divider;
 }
 
@@ -202,17 +174,4 @@
 #nagara-panel button.timing-control {
   min-width: 33px;
   padding: 5px 7px;
-  border: 1px solid @panel_divider;
-  border-radius: 6px;
-  background-color: @panel_control;
-}
-
-#nagara-panel button.timing-mode:hover,
-#nagara-panel button.timing-control:hover {
-  background-color: @panel_hover;
-}
-
-
-#nagara-panel button.timing-mode.timing-active {
-  background-color: @panel_selection;
 }
