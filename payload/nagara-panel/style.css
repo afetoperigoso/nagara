@@ -183,7 +183,22 @@
   font-size: 22px;
 }
 
-#nagara-panel button.timing-mode,
+#nagara-panel .timing-card { padding: 0; }
+
+#nagara-panel button.timing-mode {
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px 0 0 5px;
+  background: transparent;
+  box-shadow: inset -1px 0 @panel_divider;
+}
+
+#nagara-panel button.timing-mode:last-child {
+  border-radius: 0 5px 5px 0;
+  box-shadow: none;
+}
+
 #nagara-panel button.timing-control {
   min-width: 33px;
   padding: 5px 7px;
@@ -200,5 +215,4 @@
 
 #nagara-panel button.timing-mode.timing-active {
   background-color: @panel_selection;
-  border-color: @panel_window_border;
 }

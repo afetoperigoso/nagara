@@ -107,8 +107,9 @@ class TimingCard(Gtk.Box):
         self.tick = 0
         self.mode = None
         self.get_style_context().add_class("card")
+        self.get_style_context().add_class("timing-card")
 
-        modes = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        modes = Gtk.Box(homogeneous=True, margin=3)
         self.pack_start(modes, False, False, 0)
         self.mode_buttons = {}
         for name, icon, title in (
@@ -116,16 +117,18 @@ class TimingCard(Gtk.Box):
             ("timer", "alarm-symbolic", "Temporizador"),
         ):
             button = Gtk.Button()
+            button.set_focus_on_click(False)
             button.get_style_context().add_class("timing-mode")
             self.set_button_icon(button, icon, title)
             button.connect("clicked", lambda _button, mode=name: self.select_mode(mode))
-            modes.pack_start(button, False, False, 0)
+            modes.pack_start(button, True, True, 0)
             self.mode_buttons[name] = button
 
         self.revealer = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
                                      transition_duration=150)
         self.pack_start(self.revealer, False, False, 0)
-        self.stack = Gtk.Stack(vhomogeneous=False, margin_top=7)
+        self.stack = Gtk.Stack(vhomogeneous=False, margin_top=4, margin_bottom=9,
+                               margin_start=9, margin_end=9)
         self.revealer.add(self.stack)
 
         stopwatch = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
