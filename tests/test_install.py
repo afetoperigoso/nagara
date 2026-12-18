@@ -2,9 +2,11 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import tempfile
 import unittest
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -58,6 +60,40 @@ class ProfileTest(unittest.TestCase):
         self.command(self.bin / "nagara", "theme", "render", "--preset", "tokyo-night")
         self.assertIn('background = "#16161e"', colors.read_text())
         self.assertIn("background-color=#16161e", (self.config / "mako/nagara-colors").read_text())
+
+    def test_waybar_contrast_tracks_wallpaper_without_rewriting_shared_theme(self):
+        self.command(ROOT / "nagara", "install")
+        cli = self.bin / "nagara"
+        self.command(cli, "theme", "render", "--preset", "tokyo-night")
+        shared = self.state / "endeavouros/current/colors.toml"
+        old_theme = shared.read_bytes()
+        state = self.state / "endeavouros/settings.json"
+        wallpaper = self.home / "test.png"
+        bar = self.config / "waybar/colors.css"
+        awww = self.bin / "awww"
+        awww.write_text("#!/bin/sh\nif [ \"$1\" = query ]; then echo ready; fi\n")
+        awww.chmod(0o755)
+        self.env["PATH"] = os.pathsep.join((str(self.bin), self.env["PATH"]))
+
+        def chunk(kind, data):
+            return (struct.pack(">I", len(data)) + kind + data
+                    + struct.pack(">I", zlib.crc32(kind + data)))
+
+        for brightness, expected in ((245, "#0c0c0c"), (28, "#c0caf5")):
+            wallpaper.write_bytes(
+                b"\x89PNG\r\n\x1a\n"
+                + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(bytes([0, brightness, brightness, brightness])))
+                + chunk(b"IEND", b"")
+            )
+            state.write_text(json.dumps({"theme": "tokyo-night", "wallpaper": str(wallpaper)}))
+            self.command(cli, "theme", "bar")
+            self.assertIn(f"@define-color foreground {expected};", bar.read_text())
+            self.assertEqual(shared.read_bytes(), old_theme)
+            bar.unlink()
+            self.command(cli, "theme", "background")
+            self.assertIn(f"@define-color foreground {expected};", bar.read_text())
+            self.assertEqual(shared.read_bytes(), old_theme)
 
     def test_existing_foreign_file_blocks_clean_install(self):
         directory = self.config / "mako"

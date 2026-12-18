@@ -55,9 +55,9 @@ def test_shell(home):
             cli = home / ".local/bin/nagara"
             run(cli, "theme", "render")
             profile = config / "umbriel/config.toml"
-            # Run the packaged entry points directly in the isolated D-Bus session.
+            # Exercise the panel transition with a tiled settings window beside it.
             lines = [line for line in profile.read_text().splitlines() if not line.startswith("autostart")]
-            profile.write_text("\n".join(lines) + "\n")
+            profile.write_text("\n".join(lines).replace("default_floating = true", "default_floating = false", 1) + "\n")
             spawn("umbriel", "-c", profile)
             socket = until(lambda: next(runtime.glob("umbriel-*.sock"), None), "socket Umbriel")
             env.update(UMBRIEL_SOCKET=str(socket), WAYLAND_DISPLAY=socket.stem.removeprefix("umbriel-"))
@@ -67,8 +67,40 @@ def test_shell(home):
             maps = Path(f"/proc/{bar.pid}/maps").read_text()
             assert "borda.so.1" in maps and "minimizadas.so.2" in maps
 
-            spawn(cli, "panel")
+            def settings_window():
+                return next((window for window in json.loads(run("umbriel", "windows", "--json"))
+                             if window["app_id"] == "local.nagara.Settings"), None)
+
+            spawn(cli, "settings")
+            settings = until(settings_window, "Configurações renderizadas com o ID da regra de blur")
+            assert not settings["floating"]
+            initial_width = settings["w"]
+
+            panel = spawn(cli, "panel")
             until(lambda: "nagara-panel-dismiss" in names(), "menu lateral")
+
+            def panel_zone():
+                return next((layer["exclusive_zone"] for layer in json.loads(run("umbriel", "layers", "--json"))
+                              if layer["pid"] == panel.pid and layer["namespace"] == "launcher"), None)
+
+            until(lambda: panel_zone() == 296, "espaço reservado pelo painel")
+            until(lambda: settings_window()["w"] < initial_width, "janela ajustada ao painel")
+            run(cli, "panel")
+            samples = [296]
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                zone = panel_zone()
+                if zone is None:
+                    break
+                samples.append(zone)
+                time.sleep(0.008)
+            assert set(samples) == {296, 0}, samples
+            assert samples == sorted(samples, reverse=True), samples
+            until(lambda: "nagara-panel-dismiss" not in names(), "painel recolhido")
+            until(lambda: settings_window()["w"] == initial_width, "largura original da janela restaurada")
+
+            spawn(cli, "panel")
+            until(lambda: "nagara-panel-dismiss" in names(), "menu lateral reaberto")
             spawn(cli, "launcher")
             until(lambda: "nagara-launcher-dismiss" in names(), "lançador")
             until(lambda: "nagara-panel-dismiss" not in names(), "fechamento do menu ao abrir o lançador")
@@ -89,8 +121,6 @@ def test_shell(home):
                   "área de transferência")
             action("local.nagara.Clipboard", "dismiss")
 
-            spawn(cli, "settings")
-            until(lambda: "Configurações" in run("umbriel", "windows"), "Configurações renderizadas")
             for section in ("bar", "launcher", "windows", "displays", "shortcuts", "notifications",
                             "audio", "media", "capture", "network", "bluetooth", "system", "appearance"):
                 run(cli, "settings", section)

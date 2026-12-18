@@ -10,6 +10,8 @@ Compile com `make`. Para experimentar uma tela usando o perfil instalado, execut
 
 Em um desktop Nagara existente, `./nagara adopt` direciona o comando do usuário para a compilação Rust. Quando encontra o perfil antigo, atualiza os atalhos reconhecidos de wallpaper do Umbriel e o comando de restauração do serviço de wallpaper. O novo supervisor carrega os módulos Rust da Waybar na próxima sessão gráfica. O comando `adopt` do checkout 0.1 reativa a versão Python pelos mesmos atalhos.
 
+A Waybar adapta o contraste ao wallpaper. Fundos claros usam texto escuro e fundos escuros usam texto claro. Para recarregar apenas as cores da barra com o wallpaper atual, use `nagara theme bar`.
+
 ### Comparação
 
 ```sh

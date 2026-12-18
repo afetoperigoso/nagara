@@ -1,5 +1,5 @@
 pkgname=nagara
-pkgver=0.3.0
+pkgver=0.3.1
 pkgrel=1
 pkgdesc='Interface Nagara para o compositor Umbriel'
 arch=('x86_64' 'aarch64')

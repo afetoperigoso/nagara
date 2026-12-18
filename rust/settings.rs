@@ -91,6 +91,7 @@ const PAGES: &[(&str, &str, &str, &str)] = &[
 ];
 
 pub(super) fn run(paths: &Paths, initial: Option<&str>) -> Result<i32> {
+    glib::set_prgname(Some(APP_ID));
     gtk::init()?;
     let paths = Rc::new(Paths {
         root: paths.root.clone(),
@@ -137,7 +138,7 @@ pub(super) fn run(paths: &Paths, initial: Option<&str>) -> Result<i32> {
         }
     });
     app.add_action(&page_action);
-    Ok(i32::from(app.run_with_args(&["nagara-settings", &initial])))
+    Ok(i32::from(app.run_with_args(&[APP_ID, &initial])))
 }
 
 struct Ui {
@@ -184,7 +185,7 @@ fn button(text: &str, class: &str, symbol: Option<&str>) -> gtk::Button {
             elements.pack_start(&label(text, "button-label"), true, true, 0);
         }
         button.add(&elements);
-    } else {
+    } else if !text.is_empty() {
         button.set_label(text);
     }
     button
@@ -239,6 +240,7 @@ impl Ui {
             .build();
         window.set_widget_name("nagara-settings");
         window.set_size_request(650, 470);
+        window.set_app_paintable(true);
         if let Some(visual) = WidgetExt::screen(&window).and_then(|screen| screen.rgba_visual()) {
             window.set_visual(Some(&visual));
         }

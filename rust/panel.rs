@@ -10,7 +10,6 @@ use std::{
     cell::{Cell, RefCell},
     ffi::OsStr,
     rc::Rc,
-    time::{Duration, Instant},
 };
 
 const PANEL_WIDTH: i32 = 286;
@@ -146,7 +145,8 @@ struct Dashboard {
     progress: Cell<f64>,
     open: Cell<bool>,
     closing: Cell<bool>,
-    animation: RefCell<Option<glib::SourceId>>,
+    animation: RefCell<Option<gtk::TickCallbackId>>,
+    reserved_zone: Cell<i32>,
     refresh: RefCell<Option<glib::SourceId>>,
     active: std::rc::Weak<RefCell<Option<Rc<Dashboard>>>>,
     paths: Rc<Paths>,
@@ -265,6 +265,7 @@ impl Dashboard {
             open: Cell::new(false),
             closing: Cell::new(false),
             animation: RefCell::new(None),
+            reserved_zone: Cell::new(0),
             refresh: RefCell::new(None),
             active,
             paths,
@@ -604,43 +605,57 @@ impl Dashboard {
             self.workspaces.shift_stacking(SIDEBAR_ZONE + MARGIN);
         } else {
             self.clear_dismiss();
+            let inset = self.reserved_zone.get();
+            self.workspaces
+                .restore_reachable(if inset > 0 { inset + MARGIN } else { 0 });
         }
-        if let Some(source) = self.animation.take() {
-            source.remove();
+        if let Some(animation) = self.animation.take() {
+            animation.remove();
         }
         let from = self.progress.get();
         let goal = f64::from(u8::from(open));
         let enabled =
             gtk::Settings::default().is_none_or(|settings| settings.is_gtk_enable_animations());
-        if !enabled || from == goal {
-            self.frame(goal);
-            if !open {
-                self.finish();
-            }
-            return;
-        }
+        let duration = if enabled && from != goal {
+            300_000.0 * (goal - from).abs().sqrt().max(0.45)
+        } else {
+            0.0
+        };
 
         let weak = Rc::downgrade(self);
-        let start = Instant::now();
-        let duration = 0.3 * (goal - from).abs().sqrt().max(0.45);
-        self.animation.replace(Some(glib::timeout_add_local(
-            Duration::from_millis(16),
-            move || {
+        let start = Cell::new(None);
+        let settle = Cell::new(false);
+        self.animation
+            .replace(Some(self.window.add_tick_callback(move |_, clock| {
                 let Some(dashboard) = weak.upgrade() else {
                     return glib::ControlFlow::Break;
                 };
-                let t = (start.elapsed().as_secs_f64() / duration).min(1.0);
+                // Wait for the last reserved-zone update to reach the compositor
+                // before aligning the workspace or destroying the surface.
+                if settle.get() {
+                    dashboard.animation.take();
+                    if dashboard.layered {
+                        dashboard
+                            .workspaces
+                            .center_column(dashboard.window.application().as_ref());
+                    }
+                    if !open {
+                        dashboard.finish();
+                    }
+                    return glib::ControlFlow::Break;
+                }
+                let now = clock.frame_time();
+                let began = start.get().unwrap_or(now);
+                start.set(Some(began));
+                let t = if duration == 0.0 {
+                    1.0
+                } else {
+                    ((now - began) as f64 / duration).clamp(0.0, 1.0)
+                };
                 dashboard.frame(from + (goal - from) * (t * t * (3.0 - 2.0 * t)));
-                if t < 1.0 {
-                    return glib::ControlFlow::Continue;
-                }
-                dashboard.animation.take();
-                if !open {
-                    dashboard.finish();
-                }
-                glib::ControlFlow::Break
-            },
-        )));
+                settle.set(t == 1.0);
+                glib::ControlFlow::Continue
+            })));
     }
 
     fn frame(&self, amount: f64) {
@@ -649,17 +664,27 @@ impl Dashboard {
             scroll.set_value((f64::from(PANEL_WIDTH) * (1.0 - amount)).round());
         }
         if self.layered {
-            let zone = (f64::from(SIDEBAR_ZONE + MARGIN) * amount).round() as i32;
-            self.window.set_exclusive_zone((zone - MARGIN).max(0));
-            if let Some(strip) = &self.wallpaper {
-                strip.width(if zone > MARGIN { zone } else { 0 });
+            let inset = (f64::from(SIDEBAR_ZONE + MARGIN) * amount).round() as i32;
+            // Release the workspace once on close. Umbriel can then animate
+            // windows towards their final size without a configure per frame.
+            let zone = if self.open.get() {
+                (inset - MARGIN).max(0)
+            } else {
+                0
+            };
+            if self.reserved_zone.replace(zone) != zone {
+                self.window.set_exclusive_zone(zone);
             }
-            self.workspaces.follow_column(amount);
+            if let Some(strip) = &self.wallpaper {
+                strip.width(if inset > MARGIN { inset } else { 0 });
+            }
         }
     }
 
     fn finish(&self) {
-        self.workspaces.restore();
+        if self.layered {
+            self.window.set_keyboard_mode(KeyboardMode::None);
+        }
         self.closing.set(true);
         self.window.close();
     }

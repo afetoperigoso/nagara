@@ -71,7 +71,7 @@ fn options(args: &[OsString]) -> Result<Options> {
             }
             Some(
                 arg @ ("render" | "refresh" | "choose" | "wallpaper" | "background" | "palettes"
-                | "--help" | "-h"),
+                | "bar" | "--help" | "-h"),
             ) if action.is_none() => action = Some(arg.to_owned()),
             _ => return Err(format!("Argumento de tema desconhecido: {arg:?}").into()),
         }
@@ -87,7 +87,7 @@ pub fn run(paths: &Paths, args: &[OsString]) -> Result<i32> {
     let options = options(args)?;
     if matches!(options.action.as_str(), "--help" | "-h") {
         println!(
-            "Uso: nagara theme [render|refresh|choose|wallpaper|background|palettes] [--preset NOME] [--home CAMINHO]"
+            "Uso: nagara theme [render|refresh|choose|wallpaper|background|palettes|bar] [--preset NOME] [--home CAMINHO]"
         );
         return Ok(0);
     }
@@ -197,7 +197,7 @@ pub fn run(paths: &Paths, args: &[OsString]) -> Result<i32> {
             .as_str()
             .ok_or("Wallpaper indisponível")?,
     );
-    if options.action == "background" {
+    let restore_palette = if options.action == "background" {
         for _ in 0..60 {
             if Command::new("awww")
                 .arg("query")
@@ -209,21 +209,19 @@ pub fn run(paths: &Paths, args: &[OsString]) -> Result<i32> {
             thread::sleep(Duration::from_millis(100));
         }
         set_background(wallpaper, "none")?;
-        // Keep the saved palette when restoring an already configured desktop.
-        if state == previous
+        // Restore the Waybar contrast without rewriting an existing desktop palette.
+        state == previous
             && state_dir.join("current/colors.toml").is_file()
             && [
-                "waybar/colors.css",
                 "mako/nagara-colors",
                 "umbriel/nagara-colors.toml",
             ]
             .iter()
             .all(|relative| paths.config.join(relative).is_file())
-        {
-            return Ok(0);
-        }
-    }
-    let samples = samples(wallpaper)?;
+    } else {
+        false
+    };
+    let (samples, light_bar) = samples(wallpaper)?;
     let (dominant, other) = dominant_colors(&samples);
     if options.action == "palettes" {
         let values = PRESETS
@@ -239,9 +237,33 @@ pub fn run(paths: &Paths, args: &[OsString]) -> Result<i32> {
     if picked.is_some() {
         set_background(wallpaper, "fade")?;
     }
-    let palette = Palette::new(paths, name, dominant, other, &samples);
+    let mut palette = Palette::new(paths, name, dominant, other, &samples);
+    if options.action == "bar" || restore_palette {
+        if let Ok(source) = fs::read_to_string(state_dir.join("current/colors.toml"))
+            && let Ok(saved) = source.parse::<toml::Table>()
+        {
+            for (index, key) in ["background", "foreground", "accent"]
+                .into_iter()
+                .enumerate()
+            {
+                if let Some(color) = saved
+                    .get(key)
+                    .and_then(toml::Value::as_str)
+                    .and_then(rgb_hex)
+                {
+                    palette.colors[index] = color;
+                }
+            }
+            let [bg, fg, accent, _] = palette.colors;
+            palette.dim = blend(bg, fg, 0.53);
+            palette.selection = blend(bg, accent, 0.25);
+        }
+        palette.write_bar(paths, light_bar)?;
+        return Ok(0);
+    }
     let live = options.action != "render"
         && Some(paths.home.as_os_str()) == std::env::var_os("HOME").as_deref();
+    palette.write_bar(paths, light_bar)?;
     let mako_changed = palette.write_base(paths)?;
     if !paths.bar().is_file() && paths.legacy().join("bar.json").is_file() {
         compat::write(&palette, paths, wallpaper, dominant.0, live)?;
@@ -324,7 +346,32 @@ fn wait_for_overview() {
     }
 }
 
-fn samples(file: &Path) -> Result<Vec<Sample>> {
+fn luminance(color: Color) -> f64 {
+    let [red, green, blue] = color.map(|channel| {
+        let value = f64::from(channel) / 255.0;
+        if value <= 0.04045 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+fn light_wallpaper(image: &RgbImage) -> bool {
+    // Give the upper band more weight because this is where the bar is drawn.
+    let top = (image.height() / 5).max(1);
+    let mut total = 0.0;
+    let mut weight = 0_u32;
+    for (_, y, pixel) in image.enumerate_pixels() {
+        let importance = if y < top { 4 } else { 1 };
+        total += luminance(pixel.0) * f64::from(importance);
+        weight += importance;
+    }
+    weight != 0 && total / f64::from(weight) >= 0.40
+}
+
+fn samples(file: &Path) -> Result<(Vec<Sample>, bool)> {
     let mut reader = ImageReader::open(file)?.with_guessed_format()?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(16_384);
@@ -381,23 +428,26 @@ fn samples(file: &Path) -> Result<Vec<Sample>> {
         let tail = group.split_off(middle);
         groups.push(tail);
     }
-    Ok(groups
-        .into_iter()
-        .filter_map(|group| {
-            let count = group.iter().map(|sample| sample.count).sum::<u32>();
-            (count > 0).then(|| Sample {
-                count,
-                color: std::array::from_fn(|axis| {
-                    ((group
-                        .iter()
-                        .map(|sample| u32::from(sample.color[axis]) * sample.count)
-                        .sum::<u32>()
-                        + count / 2)
-                        / count) as u8
-                }),
+    Ok((
+        groups
+            .into_iter()
+            .filter_map(|group| {
+                let count = group.iter().map(|sample| sample.count).sum::<u32>();
+                (count > 0).then(|| Sample {
+                    count,
+                    color: std::array::from_fn(|axis| {
+                        ((group
+                            .iter()
+                            .map(|sample| u32::from(sample.color[axis]) * sample.count)
+                            .sum::<u32>()
+                            + count / 2)
+                            / count) as u8
+                    }),
+                })
             })
-        })
-        .collect())
+            .collect(),
+        light_wallpaper(&photo),
+    ))
 }
 
 fn rgb_to_hsv(color: Color) -> (f64, f64, f64) {
@@ -628,23 +678,73 @@ impl Palette {
             byte(self.opacity),
             self.focused
         );
-        let bar = format!(
-            "@define-color background {bg};\n@define-color foreground {fg};\n@define-color accent {accent};\n@define-color dim {dim};\n@define-color selected {highlight};\n@define-color selection {selection};\n@define-color warning {warning};\n@define-color wallpaper_accent {highlight};\n@define-color wallpaper_hover {hover};\n",
-            highlight = hex(self.panel_accent),
-            warning = hex(self.warning),
-            hover = hex(blend(self.colors[0], self.panel_accent, 0.38))
-        );
-        install::write_text_if_changed(&paths.config.join("waybar/colors.css"), &bar)?;
         Ok(install::write_text_if_changed(
             &paths.config.join("mako/nagara-colors"),
             &mako,
         )?)
+    }
+    fn write_bar(&self, paths: &Paths, light: bool) -> Result<()> {
+        let [bg, fg, accent, _] = self.colors;
+        let (bg, fg, highlight, warning) = if light {
+            let (hue, saturation, value) = rgb_to_hsv(self.panel_accent);
+            (
+                [246; 3],
+                [12; 3],
+                hsv(hue, saturation, value.min(0.43)),
+                [151, 27, 52],
+            )
+        } else {
+            (bg, fg, self.panel_accent, self.warning)
+        };
+        let dim = if light { blend(bg, fg, 0.68) } else { self.dim };
+        let selection = if light {
+            blend(bg, highlight, 0.25)
+        } else {
+            self.selection
+        };
+        let definitions = [
+            ("background", bg),
+            ("foreground", fg),
+            ("accent", if light { highlight } else { accent }),
+            ("dim", dim),
+            ("selected", highlight),
+            ("selection", selection),
+            ("warning", warning),
+            ("wallpaper_accent", highlight),
+            ("wallpaper_hover", blend(bg, highlight, 0.38)),
+        ]
+        .map(|(key, value)| format!("@define-color {key} {};\n", hex(value)))
+        .concat();
+        install::write_text_if_changed(&paths.config.join("waybar/colors.css"), &definitions)?;
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn distinguishes_light_and_dark_wallpapers() {
+        assert!(light_wallpaper(&RgbImage::from_pixel(
+            10,
+            10,
+            Rgb([240; 3])
+        )));
+        assert!(!light_wallpaper(&RgbImage::from_pixel(
+            10,
+            10,
+            Rgb([32; 3])
+        )));
+        let image = RgbImage::from_fn(10, 10, |x, y| {
+            if x == 0 && y == 0 {
+                Rgb([255; 3])
+            } else {
+                Rgb([40; 3])
+            }
+        });
+        assert!(!light_wallpaper(&image));
+    }
 
     #[test]
     fn fixed_palettes_and_primary_colors() {

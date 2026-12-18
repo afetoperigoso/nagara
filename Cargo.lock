@@ -755,7 +755,7 @@ dependencies = [
 
 [[package]]
 name = "nagara"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "gtk",
  "gtk-layer-shell",
@@ -775,7 +775,7 @@ dependencies = [
 
 [[package]]
 name = "nagara-hover"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "gtk",
  "gtk-layer-shell",
@@ -783,7 +783,7 @@ dependencies = [
 
 [[package]]
 name = "nagara-minimized"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "gtk",
  "serde_json",

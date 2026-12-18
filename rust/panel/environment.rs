@@ -1,5 +1,5 @@
 use super::{accessible, column, icon, row, style};
-use gtk::{glib, prelude::*};
+use gtk::{gio, glib, prelude::*};
 use serde_json::{Value, json};
 use std::{
     cell::{Cell, RefCell},
@@ -8,7 +8,7 @@ use std::{
     os::unix::net::UnixStream,
     path::{Path, PathBuf},
     rc::Rc,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const MONTHS: [&str; 12] = [
@@ -321,7 +321,6 @@ pub struct WorkspaceEffects {
     output: Option<Output>,
     scrolling: Option<(Value, Value)>,
     shifted: RefCell<Vec<Shift>>,
-    last_follow: Cell<Option<Instant>>,
 }
 
 impl WorkspaceEffects {
@@ -331,31 +330,29 @@ impl WorkspaceEffects {
             output,
             scrolling,
             shifted: RefCell::new(Vec::new()),
-            last_follow: Cell::new(None),
         })
     }
 
-    pub fn follow_column(&self, progress: f64) {
-        let Some((space_id, window_id)) = self.scrolling.as_ref() else {
+    pub fn center_column(&self, app: Option<&gtk::Application>) {
+        let Some((space_id, window_id)) = self.scrolling.clone() else {
             return;
         };
-        if progress > 0.0
-            && progress < 1.0
-            && self
-                .last_follow
-                .get()
-                .is_some_and(|last| last.elapsed() < Duration::from_millis(80))
-        {
-            return;
-        }
-        self.last_follow.set(Some(Instant::now()));
-        if list("workspaces").iter().any(|space| {
-            space["focused"] == true
-                && space["id"] == *space_id
-                && space["focused_window"] == *window_id
-        }) {
-            query(json!({ "action": "column-center" }), "action");
-        }
+        // Center once after the panel geometry settles. Serial IPC round trips
+        // on every frame would block GTK and repeatedly restart the column animation.
+        let hold = app.map(|app| app.hold());
+        glib::MainContext::default().spawn_local(async move {
+            let _hold = hold;
+            let _ = gio::spawn_blocking(move || {
+                if list("workspaces").iter().any(|space| {
+                    space["focused"] == true
+                        && space["id"] == space_id
+                        && space["focused_window"] == window_id
+                }) {
+                    query(json!({ "action": "column-center" }), "action");
+                }
+            })
+            .await;
+        });
     }
 
     pub fn shift_stacking(&self, inset: i32) {
@@ -412,8 +409,28 @@ impl WorkspaceEffects {
         }
     }
 
+    pub fn restore_reachable(&self, inset: i32) {
+        let Some(output) = self.output.as_ref() else {
+            return;
+        };
+        let left = output.usable["x"]
+            .as_i64()
+            .unwrap_or(i64::from(output.position.0))
+            + i64::from(inset);
+        let (reachable, waiting) = self.shifted.take().into_iter().partition(|saved| {
+            let x = saved.original["x"].as_i64().unwrap_or_default();
+            let width = saved.original["w"].as_i64().unwrap_or_default();
+            x + width - (width / 4).clamp(10, 75) >= left
+        });
+        self.shifted.replace(waiting);
+        Self::restore_windows(reachable);
+    }
+
     pub fn restore(&self) {
-        let shifted = self.shifted.take();
+        Self::restore_windows(self.shifted.take());
+    }
+
+    fn restore_windows(shifted: Vec<Shift>) {
         if shifted.is_empty() {
             return;
         }
