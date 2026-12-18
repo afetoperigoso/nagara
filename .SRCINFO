@@ -1,12 +1,13 @@
 pkgbase = nagara
 	pkgdesc = Interface Nagara para o compositor Umbriel
-	pkgver = 0.1.0
-	pkgrel = 2
+	pkgver = 0.2.0
+	pkgrel = 1
 	arch = x86_64
 	arch = aarch64
 	makedepends = pkgconf
 	makedepends = make
 	makedepends = gcc
+	makedepends = cargo
 	depends = python
 	depends = python-gobject
 	depends = python-cairo

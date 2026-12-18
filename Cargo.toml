@@ -1,0 +1,21 @@
+[package]
+name = "nagara"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "nagara"
+path = "rust/main.rs"
+
+[dependencies]
+gtk = "0.18"
+gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+html-escape = "0.3"
+signal-hook = "0.3"
+libc = "0.2"
+toml = "0.9"
+tempfile = "3"
+unicode-normalization = "0.1"

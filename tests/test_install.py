@@ -62,6 +62,24 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(config.read_text(), "default-timeout=9876\n")
         self.assertFalse((self.config / "nagara-panel/panel.py").exists())
 
+    def test_adopt_keeps_existing_session_profile(self):
+        legacy = self.home / "Work/umbriel-nagara/bar.json"
+        legacy.parent.mkdir(parents=True)
+        legacy.write_text('{"legacy":true}\n')
+        panel = self.config / "nagara-panel"
+        panel.mkdir(parents=True)
+        preferences = panel / "launcher.json"
+        preferences.write_text('{"visible_apps":5,"hidden_apps":["example.desktop"]}\n')
+        (panel / "panel.py").write_text("# versão anterior\n")
+        self.command(ROOT / "nagara", "adopt")
+        self.assertEqual(legacy.read_text(), '{"legacy":true}\n')
+        self.assertEqual(json.loads(preferences.read_text())["visible_apps"], 5)
+        self.assertTrue((panel / "controls.css").is_file())
+        self.assertFalse((self.config / "umbriel/config.toml").exists())
+        (panel / "panel.py").write_text("# alteração local\n")
+        self.command(ROOT / "nagara", "adopt", success=False)
+        self.assertEqual((panel / "panel.py").read_text(), "# alteração local\n")
+
 
 if __name__ == "__main__":
     unittest.main()
