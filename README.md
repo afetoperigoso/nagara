@@ -2,13 +2,13 @@
 
 Interface de desktop para Umbriel. O projeto reúne a barra Waybar, o lançador, o menu lateral, as Configurações, os históricos, as notificações Mako e os widgets. A paleta do wallpaper alimenta as superfícies do shell. Os aplicativos têm preferências e dados próprios na conta do usuário.
 
-## Nagara 0.3 em Rust
+## Nagara em Rust
 
 O binário Rust implementa o painel lateral, as Configurações, o lançador, os históricos, as Janelinhas, o tema, a galeria, a instalação e a supervisão da sessão. Os dois módulos da Waybar também foram portados para Rust. O projeto reutiliza as folhas de estilo GTK e lê as preferências já existentes. Umbriel, Waybar e Mako continuam fornecendo seus serviços no desktop.
 
-Compile com `make`. Para experimentar uma tela usando o perfil instalado, execute `./nagara launcher`, `./nagara panel`, `./nagara settings` ou `./nagara widgets` no checkout Rust. As duas versões compartilham identificadores de sessão. Feche a tela da versão anterior antes de abrir a correspondente.
+Compile com `make`. Para experimentar uma tela usando o perfil instalado, execute `./nagara launcher`, `./nagara panel`, `./nagara settings` ou `./nagara widgets`.
 
-Em um desktop Nagara existente, `./nagara adopt` direciona o comando do usuário para a compilação Rust. Quando encontra o perfil antigo, atualiza os atalhos reconhecidos de wallpaper do Umbriel e o comando de restauração do serviço de wallpaper. O novo supervisor carrega os módulos Rust da Waybar na próxima sessão gráfica. O comando `adopt` do checkout 0.1 reativa a versão Python pelos mesmos atalhos.
+Em um desktop Nagara existente, `./nagara adopt` direciona o comando do usuário para a compilação Rust. Quando encontra o perfil antigo, atualiza os atalhos reconhecidos de wallpaper do Umbriel e o comando de restauração do serviço de wallpaper. O supervisor carrega os módulos Rust da Waybar na próxima sessão gráfica. A edição Python está arquivada no histórico do Git.
 
 A Waybar adapta o contraste ao wallpaper. Fundos claros usam texto escuro e fundos escuros usam texto claro. Para recarregar apenas as cores da barra com o wallpaper atual, use `nagara theme bar`.
 
