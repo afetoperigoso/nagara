@@ -80,11 +80,102 @@ pub fn run(paths: &Paths, adopt: bool) -> Result<i32> {
             }
         }
     }
-    let changed = activate(paths, &state.join("manifest.json"), &items, adopt)?;
+    let mut migrated = Manifest::new();
+    if adopt && !paths.bar().is_file() {
+        migrate_legacy_links(paths, &cli, &mut items, &mut migrated)?;
+    }
+    let changed = activate(
+        paths,
+        &state.join("manifest.json"),
+        &items,
+        adopt,
+        &migrated,
+    )?;
     if changed != 0 {
         println!("Arquivos atualizados: {changed}.");
     }
     Ok(0)
+}
+
+fn migrate_legacy_links(
+    paths: &Paths,
+    cli: &Path,
+    profile: &mut Profile,
+    expected: &mut Manifest,
+) -> Result<()> {
+    let old = paths.home.join(".local/bin/eos-theme");
+    let old = path_text(&old)?;
+    let cli = path_text(cli)?;
+    let config = paths.config.join("umbriel/config.toml");
+    let destination = if config.is_symlink() {
+        let target = config.canonicalize()?;
+        let expected = paths.legacy().join("config.toml").canonicalize().ok();
+        (expected.as_ref() == Some(&target)).then_some(target)
+    } else {
+        Some(config)
+    };
+    if let Some(config) = destination
+        && let Some(current) = original(&config)?
+    {
+        let source = std::str::from_utf8(&current.data)?;
+        if source.contains(old) {
+            let mut document = source.parse::<toml_edit::DocumentMut>()?;
+            let mut changed = false;
+            if let Some(bindings) = document
+                .get_mut("keybinds")
+                .and_then(toml_edit::Item::as_table_like_mut)
+            {
+                for (key, action) in [("Mod+W", "wallpaper"), ("Mod+Shift+W", "choose")] {
+                    if let Some(item) = bindings.get_mut(key) {
+                        let value = match item.as_value_mut() {
+                            Some(value @ toml_edit::Value::String(_)) => Some(value),
+                            Some(toml_edit::Value::InlineTable(table)) => table.get_mut("action"),
+                            _ => None,
+                        };
+                        if let Some(value) = value {
+                            let old_action = format!("spawn {} {action}", quote(old));
+                            if value.as_str() == Some(&old_action) {
+                                let decor = value.decor().clone();
+                                *value = format!("spawn {} theme {action}", quote(cli)).into();
+                                *value.decor_mut() = decor;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if changed {
+                expected.insert(config.clone(), hash(&current.data));
+                profile.insert(config, Item::text(document.to_string(), current.mode));
+            }
+        }
+    }
+    let service = paths.config.join("systemd/user/nagara-wallpaper.service");
+    if let Some(current) = original(&service)? {
+        let source = std::str::from_utf8(&current.data)?;
+        let config = source
+            .split_inclusive('\n')
+            .map(|line| {
+                let command = line.trim_end_matches(['\r', '\n']);
+                if command == "ExecStartPost=%h/.local/bin/eos-theme background"
+                    || command == format!("ExecStartPost={old} background")
+                {
+                    format!(
+                        "ExecStartPost={} theme background{}",
+                        json_string(cli),
+                        &line[command.len()..]
+                    )
+                } else {
+                    line.into()
+                }
+            })
+            .collect::<String>();
+        if config != source {
+            expected.insert(service.clone(), hash(&current.data));
+            profile.insert(service, Item::text(config, current.mode));
+        }
+    }
+    Ok(())
 }
 
 impl Item {
@@ -237,7 +328,13 @@ fn original(path: &Path) -> Result<Option<Item>> {
     }
 }
 
-fn activate(paths: &Paths, manifest_path: &Path, profile: &Profile, adopt: bool) -> Result<usize> {
+fn activate(
+    paths: &Paths,
+    manifest_path: &Path,
+    profile: &Profile,
+    adopt: bool,
+    expected: &Manifest,
+) -> Result<usize> {
     let mut manifest: Manifest = match original(manifest_path)? {
         Some(item) => serde_json::from_slice(&item.data)?,
         None => Manifest::new(),
@@ -246,6 +343,14 @@ fn activate(paths: &Paths, manifest_path: &Path, profile: &Profile, adopt: bool)
     let mut changes = Vec::new();
     for (path, item) in profile {
         let old = original(path)?;
+        if expected
+            .get(path)
+            .is_some_and(|digest| old.as_ref().is_none_or(|item| &hash(&item.data) != digest))
+        {
+            return Err(
+                format!("A configuração mudou durante a adoção: {}", path.display()).into(),
+            );
+        }
         if let Some(existing) = &old {
             if existing.data == item.data {
                 continue;
@@ -255,7 +360,10 @@ fn activate(paths: &Paths, manifest_path: &Path, profile: &Profile, adopt: bool)
                     .parent()
                     .is_some_and(|parent| components.iter().any(|component| component == parent))
                 && !manifest.contains_key(path);
-            if !first_adoption && manifest.get(path) != Some(&hash(&existing.data)) {
+            if !first_adoption
+                && !expected.contains_key(path)
+                && manifest.get(path) != Some(&hash(&existing.data))
+            {
                 return Err(format!("Conflito com configuração local: {}", path.display()).into());
             }
         }
@@ -272,6 +380,7 @@ fn activate(paths: &Paths, manifest_path: &Path, profile: &Profile, adopt: bool)
     manifest.extend(
         profile
             .iter()
+            .filter(|(path, _)| !expected.contains_key(*path))
             .map(|(path, item)| (path.clone(), hash(&item.data))),
     );
     let manifest_item = Item::text(serde_json::to_string_pretty(&manifest)? + "\n", 0o600);
@@ -300,4 +409,17 @@ fn activate(paths: &Paths, manifest_path: &Path, profile: &Profile, adopt: bool)
         return Err(error.into());
     }
     Ok(changes.len())
+}
+
+pub(crate) fn write_text_if_changed(path: &Path, data: &str) -> Result<bool> {
+    let existing = original(path)?;
+    if existing
+        .as_ref()
+        .is_some_and(|item| item.data == data.as_bytes())
+    {
+        return Ok(false);
+    }
+    let mode = existing.map_or(0o600, |item| item.mode);
+    atomic_write(path, &Item::text(data.to_owned(), mode))?;
+    Ok(true)
 }

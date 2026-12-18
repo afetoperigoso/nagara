@@ -1,0 +1,14 @@
+[package]
+name = "nagara-hover"
+version = "0.3.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "nagara_hover"
+path = "module.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+gtk = "0.18"
+gtk-layer-shell = "0.8"

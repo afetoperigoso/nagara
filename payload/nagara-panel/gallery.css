@@ -1,0 +1,35 @@
+#wallpaper-gallery {
+  background: @panel_glass;
+  color: @panel_fg;
+  border: 1px solid @panel_window_border;
+  border-radius: 5px;
+}
+
+#wallpaper-gallery viewport,
+#wallpaper-gallery flowbox,
+#wallpaper-gallery scrolledwindow {
+  background: transparent;
+}
+
+#wallpaper-gallery flowboxchild { padding: 0; border: 0; outline: none; }
+
+#wallpaper-gallery button {
+  background: @panel_surface;
+  color: @panel_fg;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  padding: 1px;
+  box-shadow: none;
+}
+
+#wallpaper-gallery button:hover { border-color: #858587; }
+#wallpaper-gallery button:focus { border-color: #d1d1d3; }
+
+#wallpaper-gallery .badge {
+  background: @panel_bg;
+  color: @panel_fg;
+  border-radius: 5px;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 5px;
+}

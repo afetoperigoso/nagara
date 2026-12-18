@@ -172,7 +172,7 @@ fn extension(path: &Path) -> String {
         .to_ascii_lowercase()
 }
 
-fn launch_desktop(
+pub(crate) fn launch_desktop(
     app: &gio::DesktopAppInfo,
     context: Option<&gio::AppLaunchContext>,
 ) -> Result<()> {

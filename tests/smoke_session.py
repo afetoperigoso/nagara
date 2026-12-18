@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -24,6 +25,7 @@ def test_shell(home):
     runtime.mkdir(mode=0o700)
     env = {**os.environ, "HOME": str(home), "XDG_RUNTIME_DIR": str(runtime),
            "XDG_CONFIG_HOME": str(config), "XDG_STATE_HOME": str(state),
+           "XDG_DATA_HOME": str(home / "data"),
            "XDG_DATA_DIRS": "/usr/share:/usr/local/share",
            "XDG_CACHE_HOME": str(home / "cache"),
            "PYTHONDONTWRITEBYTECODE": "1", "WLR_BACKENDS": "headless", "WLR_RENDERER": "pixman"}
@@ -62,6 +64,8 @@ def test_shell(home):
             bar = spawn("waybar", "-c", config / "waybar/nagara.json", "-s", config / "waybar/style.css")
             until(lambda: "waybar" in names(), "Waybar mapeada")
             assert bar.poll() is None
+            maps = Path(f"/proc/{bar.pid}/maps").read_text()
+            assert "borda.so.1" in maps and "minimizadas.so.2" in maps
 
             spawn(cli, "panel")
             until(lambda: "nagara-panel-dismiss" in names(), "menu lateral")
@@ -80,10 +84,29 @@ def test_shell(home):
             until(lambda: "local.nagara.Notifications" in run("busctl", "--user", "--no-pager", "list"),
                   "histórico de notificações")
             until(lambda: "launcher" in names(), "histórico renderizado")
+            spawn(cli, "clipboard")
+            until(lambda: "local.nagara.Clipboard" in run("busctl", "--user", "--no-pager", "list"),
+                  "área de transferência")
+            action("local.nagara.Clipboard", "dismiss")
+
             spawn(cli, "settings")
             until(lambda: "Configurações" in run("umbriel", "windows"), "Configurações renderizadas")
+            for section in ("bar", "launcher", "windows", "displays", "shortcuts", "notifications",
+                            "audio", "media", "capture", "network", "bluetooth", "system", "appearance"):
+                run(cli, "settings", section)
+
+            spawn(cli, "widgets")
+            until(lambda: "Janelinha" in run("umbriel", "windows"), "Janelinha renderizada")
+
+            wallpapers = home / "Pictures/Wallpapers"
+            wallpapers.mkdir(parents=True)
+            env["NAGARA_WALLPAPERS"] = str(wallpapers)
+            shutil.copy(state / "endeavouros/default-wallpaper.png", wallpapers / "Prévia.png")
+            gallery = spawn(cli, "theme", "wallpaper")
+            until(lambda: "wallpaper-gallery" in names(), "galeria de wallpapers")
+            assert gallery.poll() is None
             assert bar.poll() is None
-            print("Sessão isolada: Waybar, menu, lançador, Mako, histórico e Configurações.")
+            print("Sessão isolada: Waybar, painel, lançador, Mako, históricos, Configurações, Janelinha e galeria.")
         except Exception:
             log.seek(0)
             print(log.read()[-9000:])

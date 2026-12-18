@@ -15,6 +15,9 @@ COMPONENTS = (
     ("launcher", "Launcher", "nagara-launcher-dismiss"),
     ("notifications", "Notifications", "launcher"),
     ("clipboard", "Clipboard", "launcher"),
+    ("panel", "Dashboard", "nagara-panel-dismiss"),
+    ("settings", None, "Configurações"),
+    ("widgets", None, "Janelinha"),
 )
 
 
@@ -86,6 +89,9 @@ def compare(baseline, samples):
                     "dismiss", "[]", "{}")
 
             try:
+                # The Python checkout installs the scripts it needs. The Rust
+                # updater leaves those files available in this disposable profile.
+                run(baseline, "install")
                 run(ROOT / "nagara", "install")
                 run(ROOT / "nagara", "theme", "render")
                 profile = config / "umbriel/config.toml"
@@ -108,14 +114,24 @@ def compare(baseline, samples):
                                 for version in order:
                                     start = time.monotonic()
                                     with running([versions[version], component], env, log) as process:
-                                        until(lambda: {namespace, "launcher"}.issubset(layers()),
-                                              f"{component} {version} não abriu")
+                                        def opened():
+                                            if application:
+                                                surfaces = layers()
+                                                return namespace in surfaces and (
+                                                    component != "launcher" or "launcher" in surfaces
+                                                )
+                                            return namespace in run("umbriel", "windows")
+
+                                        until(opened, f"{component} {version} não abriu")
                                         elapsed = (time.monotonic() - start) * 1000
                                         time.sleep(0.40)
                                         pss = memory(process.pid)
-                                        dismiss(application)
+                                        if application:
+                                            dismiss(application)
+                                        else:
+                                            process.terminate()
                                         process.wait(timeout=3)
-                                        until(lambda: namespace not in layers(), f"{component} {version} não fechou")
+                                        until(lambda: not opened(), f"{component} {version} não fechou")
                                     if sample > 0:
                                         measurements[version].append((elapsed, pss))
                             for version, values in measurements.items():

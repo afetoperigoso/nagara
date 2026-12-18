@@ -1,6 +1,6 @@
 [package]
 name = "nagara"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 publish = false
 
@@ -9,7 +9,7 @@ name = "nagara"
 path = "rust/main.rs"
 
 [dependencies]
-gtk = "0.18"
+gtk = { version = "0.18", features = ["v3_24"] }
 gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
@@ -19,3 +19,11 @@ libc = "0.2"
 toml = "0.9"
 tempfile = "3"
 unicode-normalization = "0.1"
+
+toml_edit = "0.23"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico"] }
+serde = { version = "1", features = ["derive"] }
+url = "2"
+
+[workspace]
+members = ["waybar/hover", "waybar/minimized"]

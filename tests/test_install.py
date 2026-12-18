@@ -52,6 +52,12 @@ class ProfileTest(unittest.TestCase):
         self.assertIn("background-color=", (self.config / "mako/nagara-colors").read_text())
         self.assertFalse((self.config / "gtk-3.0").exists())
         self.assertFalse((self.config / "nagara-panel/launcher.json").exists())
+        options = json.loads(self.command(self.bin / "nagara", "theme", "palettes"))
+        self.assertEqual(len(options), 9)
+        self.assertEqual(options["tokyo-night"][2][0], "#16161e")
+        self.command(self.bin / "nagara", "theme", "render", "--preset", "tokyo-night")
+        self.assertIn('background = "#16161e"', colors.read_text())
+        self.assertIn("background-color=#16161e", (self.config / "mako/nagara-colors").read_text())
 
     def test_existing_foreign_file_blocks_clean_install(self):
         directory = self.config / "mako"
@@ -60,7 +66,7 @@ class ProfileTest(unittest.TestCase):
         config.write_text("default-timeout=9876\n")
         self.command(ROOT / "nagara", "install", success=False)
         self.assertEqual(config.read_text(), "default-timeout=9876\n")
-        self.assertFalse((self.config / "nagara-panel/panel.py").exists())
+        self.assertFalse((self.config / "nagara-panel/style.css").exists())
 
     def test_adopt_keeps_existing_session_profile(self):
         legacy = self.home / "Work/umbriel-nagara/bar.json"
@@ -70,15 +76,42 @@ class ProfileTest(unittest.TestCase):
         panel.mkdir(parents=True)
         preferences = panel / "launcher.json"
         preferences.write_text('{"visible_apps":5,"hidden_apps":["example.desktop"]}\n')
-        (panel / "panel.py").write_text("# versão anterior\n")
+        (panel / "style.css").write_text("# versão anterior\n")
         self.command(ROOT / "nagara", "adopt")
         self.assertEqual(legacy.read_text(), '{"legacy":true}\n')
         self.assertEqual(json.loads(preferences.read_text())["visible_apps"], 5)
         self.assertTrue((panel / "controls.css").is_file())
         self.assertFalse((self.config / "umbriel/config.toml").exists())
-        (panel / "panel.py").write_text("# alteração local\n")
+        (panel / "style.css").write_text("# alteração local\n")
         self.command(ROOT / "nagara", "adopt", success=False)
-        self.assertEqual((panel / "panel.py").read_text(), "# alteração local\n")
+        self.assertEqual((panel / "style.css").read_text(), "# alteração local\n")
+
+    def test_adopt_repoints_only_recognized_legacy_shortcuts(self):
+        legacy = self.home / "Work/umbriel-nagara/bar.json"
+        legacy.parent.mkdir(parents=True)
+        legacy.write_text("{}\n")
+        settings = self.config / "umbriel/config.toml"
+        settings.parent.mkdir(parents=True)
+        destination = legacy.parent / "config.toml"
+        settings.symlink_to(destination)
+        old = self.home / ".local/bin/eos-theme"
+        destination.write_text(
+            f'[keybinds]\n"Mod+W" = "spawn {old} wallpaper" # galeria\n'
+            '"Mod+Shift+W" = "spawn custom-picker"\n'
+        )
+        service = self.config / "systemd/user/nagara-wallpaper.service"
+        service.parent.mkdir(parents=True)
+        service.write_text("[Service]\nExecStart=/usr/bin/awww-daemon --no-cache\n"
+                           "ExecStartPost=%h/.local/bin/eos-theme background\n")
+        self.command(ROOT / "nagara", "adopt")
+        self.assertTrue(settings.is_symlink())
+        edited = settings.read_text()
+        self.assertIn(f"spawn {self.bin}/nagara theme wallpaper", edited)
+        self.assertIn("# galeria", edited)
+        self.assertIn("spawn custom-picker", edited)
+        self.assertIn(f'ExecStartPost="{self.bin}/nagara" theme background', service.read_text())
+        self.command(ROOT / "nagara", "adopt")
+        self.assertEqual(edited, settings.read_text())
 
 
 if __name__ == "__main__":

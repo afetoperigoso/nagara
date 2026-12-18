@@ -73,6 +73,8 @@ pub fn provider(
     let bg = color("background", "#141719");
     let fg = color("foreground", "#e8ebef");
     let accent = color("accent", "#88b9d1");
+    let secondary = color("secondary", "#e3b99e");
+    let edge = color("panel_border", "#3b454c");
     let controls = fs::read_to_string(paths.panel().join("controls.css"))?;
     let stylesheet = fs::read_to_string(paths.panel().join(css))?;
     let css = format!(
@@ -80,6 +82,8 @@ pub fn provider(
 @define-color panel_bg {bg};
 @define-color panel_fg {fg};
 @define-color panel_accent {accent};
+@define-color panel_secondary {secondary};
+@define-color panel_edge {edge};
 @define-color panel_window_border {border};
 @define-color panel_glass alpha(@panel_bg, {alpha:.6});
 @define-color panel_surface alpha(@panel_fg, 0.055);

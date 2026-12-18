@@ -7,6 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
-      - run: pacman -Syu --noconfirm git cargo python python-pillow gtk3 gtk-layer-shell json-glib
+      - run: pacman -Syu --noconfirm git cargo python gtk3 gtk-layer-shell
       - uses: actions/checkout@v4
       - run: make test

@@ -1,8 +1,13 @@
 mod catalog;
+mod gallery;
 mod history;
 mod install;
 mod launcher;
+mod palette;
+mod panel;
+mod settings;
 mod theme;
+mod widgets;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -13,7 +18,8 @@ use signal_hook::{
 use std::{
     env,
     ffi::OsStr,
-    io,
+    fs,
+    io::{self, Write},
     os::unix::process::CommandExt,
     path::PathBuf,
     process::{Child, Command, ExitCode, ExitStatus},
@@ -75,15 +81,17 @@ impl Paths {
         self.config.join("nagara-panel")
     }
 
-    fn command(&self, program: impl AsRef<OsStr>) -> Command {
-        let mut command = Command::new(program);
-        command.env("NAGARA_COMMAND", self.root.join("nagara"));
-        command
+    fn cli(&self) -> PathBuf {
+        if self.root == std::path::Path::new("/usr/share/nagara") {
+            PathBuf::from("/usr/bin/nagara")
+        } else {
+            self.root.join("nagara")
+        }
     }
 
-    fn python(&self, script: impl AsRef<OsStr>) -> Command {
-        let mut command = self.command("python3");
-        command.arg(script);
+    fn command(&self, program: impl AsRef<OsStr>) -> Command {
+        let mut command = Command::new(program);
+        command.env("NAGARA_COMMAND", self.cli());
         command
     }
 }
@@ -144,21 +152,94 @@ fn spawn(command: &mut Command) -> io::Result<Child> {
     })
 }
 
-fn supervise(paths: &Paths) -> Result<i32> {
-    if !paths.bar().is_file() {
-        return exec(&mut paths.command(paths.legacy().join("iniciar-shell")));
+fn legacy_bar_contents(paths: &Paths) -> Result<String> {
+    let source = paths.legacy().join("bar.json");
+    let mut config = serde_json::from_slice::<serde_json::Value>(&fs::read(&source)?)?;
+    if !config.is_object() {
+        return Err(format!("Perfil Waybar inválido: {}", source.display()).into());
     }
+    let cli = glib::shell_quote(paths.cli())
+        .to_string_lossy()
+        .into_owned();
+    for (section, action) in [
+        ("clock", "panel"),
+        ("custom/painel", "panel"),
+        ("custom/notificacoes", "notifications"),
+        ("custom/galeria", "theme wallpaper"),
+    ] {
+        if let Some(section) = config
+            .get_mut(section)
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            section.insert("on-click".into(), format!("{cli} {action}").into());
+        }
+    }
+    for (section, library) in [
+        ("cffi/borda", "borda.so.1"),
+        ("cffi/minimizadas", "minimizadas.so.2"),
+    ] {
+        if let Some(section) = config
+            .get_mut(section)
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            let library = paths.root.join("build").join(library);
+            section.insert(
+                "module_path".into(),
+                library.to_string_lossy().into_owned().into(),
+            );
+        }
+    }
+    Ok(serde_json::to_string_pretty(&config)?)
+}
+
+fn legacy_bar(paths: &Paths) -> Result<tempfile::NamedTempFile> {
+    let runtime = xdg("XDG_RUNTIME_DIR", env::temp_dir());
+    let mut profile = tempfile::Builder::new()
+        .prefix("nagara-waybar-")
+        .suffix(".json")
+        .tempfile_in(runtime)?;
+    profile.write_all(legacy_bar_contents(paths)?.as_bytes())?;
+    profile.flush()?;
+    Ok(profile)
+}
+
+fn bar_revision(paths: &Paths) -> Option<(u64, std::time::SystemTime)> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = fs::metadata(paths.legacy().join("bar.json")).ok()?;
+    Some((meta.ino(), meta.modified().ok()?))
+}
+
+fn active_user_unit(paths: &Paths, unit: &str) -> bool {
+    paths
+        .command("systemctl")
+        .args(["--user", "is-active", "--quiet", unit])
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
+fn supervise(paths: &Paths) -> Result<i32> {
+    let legacy = (!paths.bar().is_file())
+        .then(|| legacy_bar(paths))
+        .transpose()?;
+    let bar_config = legacy
+        .as_ref()
+        .map(|profile| profile.path().to_owned())
+        .unwrap_or_else(|| paths.bar());
     let stop = Arc::new(AtomicBool::new(false));
     flag::register(SIGTERM, Arc::clone(&stop))?;
     flag::register(SIGINT, Arc::clone(&stop))?;
     let mut children: Vec<Child> = Vec::new();
     let result = (|| -> Result<i32> {
-        children.push(spawn(paths.command("awww-daemon").arg("--no-cache"))?);
-        children.push(spawn(
-            paths
-                .command("wl-paste")
-                .args(["--watch", "cliphist", "store"]),
-        )?);
+        if !active_user_unit(paths, "nagara-wallpaper.service") {
+            children.push(spawn(paths.command("awww-daemon").arg("--no-cache"))?);
+        }
+        if !active_user_unit(paths, "nagara-clipboard.service") {
+            children.push(spawn(
+                paths
+                    .command("wl-paste")
+                    .args(["--watch", "cliphist", "store"]),
+            )?);
+        }
         let _ = paths
             .command("systemctl")
             .args([
@@ -174,27 +255,51 @@ fn supervise(paths: &Paths) -> Result<i32> {
             .args(["--user", "start", "--no-block", "mako.service"])
             .status()?;
         children.push(spawn(
-            paths
-                .python(paths.root.join("tools/palette"))
-                .arg("background"),
+            paths.command(paths.cli()).args(["theme", "background"]),
         )?);
         children.push(spawn(
-            paths
-                .python(paths.config.join("nagara-widgets/widget.py"))
-                .arg("--restore"),
+            paths.command(paths.cli()).args(["widgets", "--restore"]),
         )?);
-        children.push(spawn(
-            paths
-                .command("waybar")
-                .arg("-c")
-                .arg(paths.bar())
-                .arg("-s")
-                .arg(paths.config.join("waybar/style.css")),
-        )?);
+        let mut bar = paths.command("waybar");
+        bar.arg("-c")
+            .arg(&bar_config)
+            .arg("-s")
+            .arg(paths.config.join("waybar/style.css"));
+        if legacy.is_some() && paths.config.join("waybar/locale").is_dir() {
+            let locale = paths.config.join("waybar/locale");
+            let mut locations = vec![locale];
+            if let Some(previous) = env::var_os("LOCPATH") {
+                locations.extend(env::split_paths(&previous));
+            }
+            bar.env("LOCPATH", env::join_paths(locations)?)
+                .env("LC_ALL", "pt_BR.UTF-8");
+        }
+        children.push(spawn(&mut bar)?);
         let bar = children.last_mut().expect("Waybar iniciada");
+        let mut revision = bar_revision(paths);
+        let mut next_check = Instant::now();
         while !stop.load(Ordering::Relaxed) {
             if let Some(status) = bar.try_wait()? {
                 return Ok(status_code(status));
+            }
+            if legacy.is_some() && Instant::now() >= next_check {
+                let updated = bar_revision(paths);
+                if updated.is_some() && updated != revision {
+                    revision = updated;
+                    match legacy_bar_contents(paths)
+                        .and_then(|data| install::write_text_if_changed(&bar_config, &data))
+                    {
+                        Ok(true) => {
+                            // This is the unreaped Waybar child owned by the session.
+                            unsafe {
+                                libc::kill(bar.id() as libc::pid_t, libc::SIGUSR2);
+                            }
+                        }
+                        Ok(false) => (),
+                        Err(error) => eprintln!("Nagara Waybar: {error}"),
+                    }
+                }
+                next_check = Instant::now() + Duration::from_millis(400);
             }
             thread::sleep(Duration::from_millis(80));
         }
@@ -240,7 +345,6 @@ fn doctor(paths: &Paths) -> i32 {
         "wl-paste",
         "cliphist",
         "wpctl",
-        "python3",
         "systemctl",
     ];
     let missing: Vec<_> = dependencies
@@ -260,9 +364,16 @@ fn doctor(paths: &Paths) -> i32 {
         eprintln!("Instale o perfil com nagara install.");
     }
     let mut healthy = missing.is_empty() && profile.is_file();
-    for script in ["panel.py", "settings.py"] {
-        if !paths.panel().join(script).is_file() {
-            eprintln!("Componente ausente: {script}");
+    for asset in [
+        "style.css",
+        "settings.css",
+        "launcher.css",
+        "history.css",
+        "controls.css",
+        "gallery.css",
+    ] {
+        if !paths.panel().join(asset).is_file() {
+            eprintln!("Componente ausente: {asset}");
             healthy = false;
         }
     }
@@ -304,26 +415,14 @@ fn run() -> Result<i32> {
     }
     match action {
         "launcher" => launcher::run(&paths),
-        "panel" | "settings" => exec(
-            paths
-                .python(paths.panel().join(format!("{action}.py")))
-                .args(args),
-        ),
-        "notifications" | "clipboard" => history::run(&paths, action == "clipboard"),
-        "widgets" => exec(
-            paths
-                .python(paths.config.join("nagara-widgets/widget.py"))
-                .args(args),
-        ),
-        "theme" => {
-            let legacy = paths.home.join(".local/bin/eos-theme");
-            let tool = if !paths.bar().is_file() && legacy.is_file() {
-                legacy
-            } else {
-                paths.root.join("tools/palette")
-            };
-            exec(paths.python(tool).args(args))
+        "panel" => panel::run(&paths),
+        "settings" => {
+            let initial = args.next();
+            settings::run(&paths, initial.as_deref().and_then(OsStr::to_str))
         }
+        "notifications" | "clipboard" => history::run(&paths, action == "clipboard"),
+        "widgets" => widgets::run(&paths, &args.collect::<Vec<_>>()),
+        "theme" => palette::run(&paths, &args.collect::<Vec<_>>()),
         "install" | "adopt" => match args.next().as_deref() {
             None => install::run(&paths, action == "adopt"),
             Some(arg) if arg == "--help" || arg == "-h" => {
